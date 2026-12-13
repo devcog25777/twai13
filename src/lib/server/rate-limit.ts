@@ -32,3 +32,28 @@ export function sameOrigin(headers: Headers): boolean {
     return false;
   }
 }
+
+/**
+ * Read a request body as UTF-8 text, refusing more than `maxBytes` bytes. Checks
+ * Content-Length first, then counts streamed bytes so a missing or false header can't
+ * make the server buffer an unbounded body.
+ */
+export async function readBodyCapped(req: Request, maxBytes: number): Promise<{ ok: true; text: string } | { ok: false }> {
+  const declared = Number(req.headers.get("content-length") ?? NaN);
+  if (Number.isFinite(declared) && declared > maxBytes) return { ok: false };
+  if (!req.body) return { ok: true, text: "" };
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      return { ok: false };
+    }
+    chunks.push(value);
+  }
+  return { ok: true, text: new TextDecoder().decode(Buffer.concat(chunks)) };
+}

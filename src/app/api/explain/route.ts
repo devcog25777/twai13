@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { jsonError } from "@/lib/brokers/route-helpers";
-import { clientIp, rateLimit, sameOrigin } from "@/lib/server/rate-limit";
-import { parseExplainPayload } from "@/lib/server/explain-payload";
+import { clientIp, rateLimit, readBodyCapped, sameOrigin } from "@/lib/server/rate-limit";
+import { MAX_EXPLAIN_BYTES, parseExplainPayload } from "@/lib/server/explain-payload";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
  * receives numbers the user's own backtest produced.
  *
  * Protection: same-origin only, optional shared token (EXPLAIN_TOKEN, sent as x-explain-token),
- * schema-validated payload capped at 4 KB, and 5 requests per minute per IP.
+ * JSON only, body capped at 4 KB while streaming (413), schema-validated payload, and 5 requests
+ * per minute per IP (429 + Retry-After). Upstream errors are logged, never echoed to the client.
  */
 export async function POST(req: NextRequest) {
   const key = process.env.GEMINI_API_KEY?.trim();
@@ -26,7 +27,11 @@ export async function POST(req: NextRequest) {
     r.headers.set("Retry-After", String(rl.retryAfterS));
     return r;
   }
-  const parsed = parseExplainPayload(await req.text());
+  if (!(req.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json"))
+    return jsonError("Content-Type must be application/json.", 415, "unsupported_media_type");
+  const body = await readBodyCapped(req, MAX_EXPLAIN_BYTES);
+  if (!body.ok) return jsonError("Request body is too large.", 413, "payload_too_large");
+  const parsed = parseExplainPayload(body.text);
   if (!parsed.ok) return jsonError(parsed.reason, 400, "bad_request");
   const text = JSON.stringify(parsed.value);
   const prompt =
@@ -39,13 +44,18 @@ export async function POST(req: NextRequest) {
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }] }),
       cache: "no-store",
+      signal: AbortSignal.timeout(20_000),
     });
-    const body = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[]; error?: { message?: string } };
-    if (!res.ok) return jsonError(body.error?.message ?? `Gemini HTTP ${res.status}`, 502, "llm_error");
-    const out = body.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("").trim();
+    if (!res.ok) {
+      console.error(`[explain] upstream HTTP ${res.status}`);
+      return jsonError("The explanation service is unavailable right now.", 502, "llm_error");
+    }
+    const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+    const out = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("").trim();
     if (!out) return jsonError("Empty response from model", 502, "llm_error");
-    return NextResponse.json({ text: out, model });
+    return NextResponse.json({ text: out.slice(0, 4000), model }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
-    return jsonError((e as Error).message, 502, "llm_error");
+    console.error(`[explain] upstream failure: ${(e as Error)?.name ?? "Error"}`);
+    return jsonError("The explanation service is unavailable right now.", 502, "llm_error");
   }
 }

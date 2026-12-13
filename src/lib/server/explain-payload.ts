@@ -19,7 +19,7 @@ function shortStrings(v: unknown, depth = 0): boolean {
 }
 
 export function parseExplainPayload(raw: string): { ok: true; value: ExplainPayload } | { ok: false; reason: string } {
-  if (raw.length > MAX_EXPLAIN_BYTES) return { ok: false, reason: "Payload too large" };
+  if (Buffer.byteLength(raw, "utf8") > MAX_EXPLAIN_BYTES) return { ok: false, reason: "Payload too large" };
   let v: unknown;
   try {
     v = JSON.parse(raw);
