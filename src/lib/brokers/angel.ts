@@ -5,7 +5,9 @@ import "server-only";
  * Env: ANGEL_API_KEY (SmartAPI app key). Login uses the user's client code,
  * MPIN and a current TOTP code — none of which are stored. The resulting
  * JWT lives only in an encrypted httpOnly cookie until midnight IST.
- * Live order placement is not implemented for Angel One yet.
+ * Order placement (placeOrder / cancelOrder / getOrderBook / getPosition) is
+ * implemented here; the routes gate it behind ANGEL_ENABLE_LIVE_ORDERS, a
+ * database for the audit log, the kill switch and the risk limits.
  */
 import type { Candle } from "@/lib/market/types";
 import {
@@ -21,6 +23,18 @@ import {
   type AngelScrip,
   type ScripIndex,
 } from "./angel-scrip";
+import {
+  parseOrderBook,
+  parsePositions,
+  toAngelCancelOrder,
+  toAngelPlaceOrder,
+  type AngelOrderRow,
+  type AngelPositionRow,
+  type AngelVariety,
+  type LiveOrder,
+  type LiveOrderRow,
+  type LivePosition,
+} from "./angel-orders";
 import { BrokerError, type BrokerQuote, type BrokerSession, type Exchange, type Holding, type Instrument } from "./types";
 
 const API = "https://apiconnect.angelone.in";
@@ -67,7 +81,7 @@ export class AngelAdapter {
     return Boolean(this.apiKey);
   }
 
-  private headers(jwt?: string, clientIp = "127.0.0.1"): Record<string, string> {
+  private headers(jwt?: string, clientIp = process.env.ANGEL_STATIC_IP?.trim() || "127.0.0.1"): Record<string, string> {
     const h: Record<string, string> = {
       "Content-Type": "application/json",
       Accept: "application/json",
@@ -210,6 +224,48 @@ export class AngelAdapter {
       lastPrice: Number(h.ltp) || 0,
       pnl: Number(h.profitandloss) || 0,
     }));
+  }
+
+  /** Look up one NSE/BSE/MCX instrument by its Kite-style name ("NSE:RELIANCE"). */
+  async scrip(exchange: string, symbol: string): Promise<{ tradingsymbol: string; symboltoken: string; lotSize: number; tickSize: number; name: string } | null> {
+    const index = await scripIndex();
+    const r = index.bySymbol.get(`${exchange}:${symbol}`.toUpperCase());
+    if (!r) return null;
+    const inst = toInstrument(r);
+    return { tradingsymbol: r.symbol, symboltoken: r.token, lotSize: inst.lotSize, tickSize: inst.tickSize, name: r.name };
+  }
+
+  /** POST /rest/secure/angelbroking/order/v1/placeOrder */
+  async placeOrder(session: BrokerSession, order: LiveOrder, ordertag?: string): Promise<{ orderId: string; uniqueOrderId: string | null; raw: unknown }> {
+    const data = await this.call<{ orderid?: string | number; uniqueorderid?: string; script?: string } | null>("/rest/secure/angelbroking/order/v1/placeOrder", {
+      method: "POST",
+      jwt: session.accessToken,
+      body: toAngelPlaceOrder(order, ordertag),
+    });
+    if (!data?.orderid) throw new BrokerError("Angel One accepted the request but returned no order id", 502, "no_order_id");
+    return { orderId: String(data.orderid), uniqueOrderId: data.uniqueorderid ?? null, raw: data };
+  }
+
+  /** POST /rest/secure/angelbroking/order/v1/cancelOrder */
+  async cancelOrder(session: BrokerSession, orderId: string, variety: AngelVariety = "NORMAL"): Promise<{ orderId: string; raw: unknown }> {
+    const data = await this.call<{ orderid?: string | number } | null>("/rest/secure/angelbroking/order/v1/cancelOrder", {
+      method: "POST",
+      jwt: session.accessToken,
+      body: toAngelCancelOrder(orderId, variety),
+    });
+    return { orderId: String(data?.orderid ?? orderId), raw: data };
+  }
+
+  /** GET /rest/secure/angelbroking/order/v1/getOrderBook (1 request/s per client). */
+  async orderBook(session: BrokerSession): Promise<LiveOrderRow[]> {
+    const data = await this.call<AngelOrderRow[] | null>("/rest/secure/angelbroking/order/v1/getOrderBook", { jwt: session.accessToken });
+    return parseOrderBook(Array.isArray(data) ? data : []);
+  }
+
+  /** GET /rest/secure/angelbroking/order/v1/getPosition (1 request/s per client). */
+  async positions(session: BrokerSession): Promise<LivePosition[]> {
+    const data = await this.call<AngelPositionRow[] | null>("/rest/secure/angelbroking/order/v1/getPosition", { jwt: session.accessToken });
+    return parsePositions(Array.isArray(data) ? data : []);
   }
 
   async logout(session: BrokerSession): Promise<void> {

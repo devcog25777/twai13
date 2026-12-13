@@ -82,7 +82,7 @@ export function Table<T>({
                   aria-sort={ariaSort}
                   style={{ width: c.width }}
                   className={cn(
-                    "sticky top-0 z-10 whitespace-nowrap border-b border-line bg-surface-2 px-3 py-2 font-mono text-[11px] font-medium uppercase tracking-wider text-fg-muted",
+                    "sticky top-0 z-10 whitespace-nowrap border-b border-line-strong bg-surface-1 px-3 py-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] text-fg-muted",
                     c.align === "right" && "text-right",
                     c.align === "center" && "text-center",
                     c.hideBelow && HIDE[c.hideBelow],

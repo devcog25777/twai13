@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  decimalsFromTick, formatAge, formatDateTime, formatINR, formatPercent, formatPrice, formatSigned, formatTime, roundToTick, zonedParts,
+  decimalsFromTick, formatAge, formatDateTime, formatINR, formatPercent, formatPrice, formatRupees, formatSigned, formatTime, roundToTick, zonedParts,
 } from "@/lib/format";
 import { parseSymbolId, toSymbolId } from "@/lib/market/types";
 
@@ -63,5 +63,13 @@ describe("symbol ids", () => {
     expect(parseSymbolId(id)).toEqual({ venue: "nse", symbol: "M&M" });
     expect(parseSymbolId("crypto-BTCUSDT")).toEqual({ venue: "crypto", symbol: "BTCUSDT" });
     expect(parseSymbolId("bogus-X")).toBeNull();
+  });
+});
+
+describe("formatRupees", () => {
+  it("formats Indian grouping with a sign and says n/a for missing money", () => {
+    expect(formatRupees(123456.5)).toBe("₹1,23,456.50");
+    expect(formatRupees(-5000, 0)).toBe("−₹5,000");
+    expect(formatRupees(null)).toBe("n/a");
   });
 });

@@ -38,7 +38,7 @@ export function SessionsPanel() {
             <li key={r.ex} className="flex items-center gap-3 px-4 py-2.5">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="font-display text-[14px] font-semibold">{r.name}</span>
+                  <span className="font-sans text-[14px] font-semibold">{r.name}</span>
                   {st && !st.calendarVerified ? (
                     <Tooltip content="This year's holiday list is not yet published by the exchange; weekends only.">
                       <button type="button" className="rounded-pill">

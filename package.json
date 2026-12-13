@@ -2,7 +2,7 @@
   "name": "twai",
   "version": "0.1.0",
   "private": true,
-  "description": "TradingWave AI — Futuristic AI Command Centre for multi-asset trading (research, paper, live via your broker).",
+  "description": "TradingWave AI: calm, precise algo trading for Indian and crypto markets (research, paper, live via your broker).",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -12,12 +12,14 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "check:feeds": "node scripts/check-feeds.mjs"
+    "check:feeds": "node scripts/check-feeds.mjs",
+    "db:migrate": "node scripts/migrate.mjs"
   },
   "dependencies": {
     "lightweight-charts": "^5.4.0",
     "next": "^15.5.29",
     "next-themes": "^0.4.6",
+    "postgres": "^3.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
@@ -25,6 +27,8 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite-socket": "^0.3.3",
     "@eslint/eslintrc": "^3.3.7",
     "@playwright/test": "^1.66.0",
     "@types/node": "^22.20.8",

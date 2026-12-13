@@ -3,14 +3,15 @@ import { NextResponse } from "next/server";
 import { angel } from "@/lib/brokers/angel";
 import { kite } from "@/lib/brokers/kite";
 import { ANGEL_COOKIE, KITE_COOKIE, unsealSession } from "@/lib/brokers/session";
+import { liveConfig } from "@/lib/live/config";
 
 export const dynamic = "force-dynamic";
 
 /** Which server-side integrations are configured. Booleans only — never key material. */
 export async function GET() {
   const jar = await cookies();
-  const kiteSession = kite.isConfigured() ? unsealSession(jar.get(KITE_COOKIE)?.value, KITE_COOKIE) : null;
-  const angelSession = angel.isConfigured() ? unsealSession(jar.get(ANGEL_COOKIE)?.value, ANGEL_COOKIE) : null;
+  const kiteSession = kite.isConfigured() ? unsealSession(jar.get(KITE_COOKIE)?.value) : null;
+  const angelSession = angel.isConfigured() ? unsealSession(jar.get(ANGEL_COOKIE)?.value) : null;
   const geminiConfigured = Boolean(process.env.GEMINI_API_KEY?.trim());
   const kiteStatus = {
     configured: kite.isConfigured(),
@@ -22,7 +23,8 @@ export async function GET() {
     configured: angel.isConfigured(),
     connected: Boolean(angelSession),
     userName: angelSession?.userName ?? null,
-    liveOrdersEnabled: false,
+    // Server flag + DB + keys (see /api/live/state for the kill switch and what is missing).
+    liveOrdersEnabled: liveConfig().enabled,
   };
   // India market data provider: a connected broker wins; Angel One first when both are equal.
   const provider = angelStatus.connected ? "angel" : kiteStatus.connected ? "kite" : angelStatus.configured ? "angel" : kiteStatus.configured ? "kite" : null;

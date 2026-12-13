@@ -24,7 +24,7 @@ function inputs(patch: Partial<AgentInputs> = {}): AgentInputs {
 const byId = (i: AgentInputs) => Object.fromEntries(deriveAgents(i).map((a) => [a.id, a]));
 
 describe("agent status derives from real subsystem health", () => {
-  it("Market Data AI is connected only with a recent feed message", () => {
+  it("Market Data monitor is connected only with a recent feed message", () => {
     expect(byId(inputs()).market!.state).toBe("connected");
     const stale = inputs({ binanceWs: { ...inputs().binanceWs, lastMessageAt: NOW - 20_000 } });
     expect(byId(stale).market!.state).toBe("degraded");
@@ -34,19 +34,19 @@ describe("agent status derives from real subsystem health", () => {
     expect(byId(never).market!.state).toBe("idle");
   });
 
-  it("Execution AI reflects broker configuration", () => {
+  it("Execution monitor reflects broker configuration", () => {
     expect(byId(inputs()).execution!.state).toBe("not_configured");
     expect(byId(inputs({ broker: { configured: true, connected: false, liveOrdersEnabled: false } })).execution!.state).toBe("degraded");
     expect(byId(inputs({ broker: { configured: true, connected: true, liveOrdersEnabled: false } })).execution!.state).toBe("connected");
   });
 
-  it("Backtesting AI is processing only while a real run is in progress", () => {
+  it("Backtest monitor is processing only while a real run is in progress", () => {
     expect(byId(inputs()).backtest!.state).toBe("idle");
     const running = inputs({ backtest: { state: "running", startedAt: NOW, finishedAt: null, message: "Fetching candles" } });
     expect(byId(running).backtest!.state).toBe("processing");
   });
 
-  it("Risk AI reports the kill switch", () => {
+  it("Risk monitor reports the kill switch", () => {
     const k = inputs({ paper: { openOrders: 0, positions: 1, unpriced: 0, killSwitch: true, dailyLossHit: false } });
     expect(byId(k).risk!.state).toBe("degraded");
   });
@@ -55,5 +55,19 @@ describe("agent status derives from real subsystem health", () => {
     expect(deriveCore(deriveAgents(inputs({ broker: { configured: true, connected: true, liveOrdersEnabled: false } }))).state).toBe("connected");
     const down = inputs({ binanceWs: { ...inputs().binanceWs, status: "error" } });
     expect(deriveCore(deriveAgents(down)).state).toBe("error");
+  });
+
+  it("monitors are named as monitors, never as AI", () => {
+    for (const a of deriveAgents(inputs())) {
+      expect(a.name).toMatch(/ monitor$/);
+      expect(a.name).not.toMatch(/\bAI\b/);
+    }
+  });
+
+  it("empty states carry a next step instead of a bare placeholder", () => {
+    const a = byId(inputs());
+    expect(a.strategy!.summary).toBe("No strategy yet: start from a template");
+    const angel = byId(inputs({ broker: { configured: true, connected: false, liveOrdersEnabled: false, provider: "angel" } }));
+    expect(angel.execution!.summary).toBe("Angel One not connected: log in (session ends daily)");
   });
 });

@@ -25,7 +25,7 @@ export function BrokerGate({ children, what }: { children: ReactNode; what: stri
           </>
         }
         action={
-          <Link href="/settings#broker">
+          <Link href="/app/settings#broker">
             <Button variant="primary" icon="plug">Connect broker</Button>
           </Link>
         }

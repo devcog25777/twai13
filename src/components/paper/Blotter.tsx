@@ -22,14 +22,14 @@ export function PositionsTable() {
     return lp && now && now - lp.ts <= STALE_PRICE_MS * 4 ? lp.price : null;
   };
   const cols: Column<Position>[] = [
-    { key: "s", header: "Symbol", sortValue: (p) => p.symbol, cell: (p) => <Link href={`/markets/crypto-${p.symbol}`} className="num font-semibold hover:text-brand-aqua-text">{p.symbol}</Link> },
+    { key: "s", header: "Symbol", sortValue: (p) => p.symbol, cell: (p) => <Link href={`/app/markets/crypto-${p.symbol}`} className="num font-semibold hover:text-accent-text">{p.symbol}</Link> },
     { key: "q", header: "Qty", align: "right", cell: (p) => <span className="num">{formatPrice(p.qty, meta[p.symbol]?.qtyDecimals ?? 5)}</span> },
     { key: "a", header: "Avg", align: "right", hideBelow: "sm", cell: (p) => <span className="num">{formatPrice(p.avgPrice, meta[p.symbol]?.priceDecimals ?? 2)}</span> },
     { key: "m", header: "Mark", align: "right", cell: (p) => { const m = mark(p); return m === null ? <Badge tone="warn">no live price</Badge> : <PriceCell value={m} decimals={meta[p.symbol]?.priceDecimals ?? 2} reference={p.avgPrice} />; } },
     { key: "v", header: "Value", align: "right", hideBelow: "md", sortValue: (p) => p.qty * (mark(p) ?? p.avgPrice), cell: (p) => <span className="num">{formatPrice(p.qty * (mark(p) ?? p.avgPrice), 2)}</span> },
     {
       key: "u", header: "Unrealised", align: "right", sortValue: (p) => p.qty * ((mark(p) ?? p.avgPrice) - p.avgPrice),
-      cell: (p) => { const u = p.qty * ((mark(p) ?? p.avgPrice) - p.avgPrice); return <span className={cn("num", u > 0 ? "text-bull" : u < 0 ? "text-bear" : "")}>{formatSigned(u)} <span className="text-[11px]">({formatPercent((mark(p) ?? p.avgPrice) / p.avgPrice - 1)})</span></span>; },
+      cell: (p) => { const u = p.qty * ((mark(p) ?? p.avgPrice) - p.avgPrice); return <span className={cn("num", u > 0 ? "text-gain" : u < 0 ? "text-loss" : "")}>{formatSigned(u)} <span className="text-[11px]">({formatPercent((mark(p) ?? p.avgPrice) / p.avgPrice - 1)})</span></span>; },
     },
     {
       key: "x", header: <span className="sr-only">Actions</span>, align: "right",
@@ -60,7 +60,7 @@ export function OrdersPanel() {
   const cols: Column<PaperOrder>[] = [
     { key: "t", header: "Time", sortValue: (o) => o.updatedAt, cell: (o) => <span className="num text-[12px]">{formatDateTime(o.updatedAt, tz, true)}</span> },
     { key: "s", header: "Symbol", cell: (o) => <span className="num font-semibold">{o.symbol}</span> },
-    { key: "side", header: "Side", cell: (o) => <span className={cn("num font-semibold uppercase", o.side === "buy" ? "text-bull" : "text-bear")}>{o.side}</span> },
+    { key: "side", header: "Side", cell: (o) => <span className={cn("num font-semibold uppercase", o.side === "buy" ? "text-gain" : "text-loss")}>{o.side}</span> },
     { key: "type", header: "Type", hideBelow: "sm", cell: (o) => <span className="num uppercase">{o.type}</span> },
     { key: "q", header: "Qty", align: "right", cell: (o) => <span className="num">{o.qty}</span> },
     { key: "p", header: "Price", align: "right", hideBelow: "md", cell: (o) => <span className="num">{formatPrice(o.fillPrice ?? o.limitPrice ?? o.stopPrice ?? null, meta[o.symbol]?.priceDecimals ?? 2)}</span> },
@@ -87,11 +87,11 @@ export function FillsTable({ limit }: { limit?: number }) {
   const cols: Column<Fill>[] = [
     { key: "t", header: "Time", sortValue: (f) => f.time, cell: (f) => <span className="num text-[12px]">{formatDateTime(f.time, tz, true)}</span> },
     { key: "s", header: "Symbol", cell: (f) => <span className="num font-semibold">{f.symbol}</span> },
-    { key: "side", header: "Side", cell: (f) => <span className={cn("num font-semibold uppercase", f.side === "buy" ? "text-bull" : "text-bear")}>{f.side}</span> },
+    { key: "side", header: "Side", cell: (f) => <span className={cn("num font-semibold uppercase", f.side === "buy" ? "text-gain" : "text-loss")}>{f.side}</span> },
     { key: "q", header: "Qty", align: "right", cell: (f) => <span className="num">{f.qty}</span> },
     { key: "p", header: "Price", align: "right", cell: (f) => <span className="num">{formatPrice(f.price, 2)}</span> },
     { key: "f", header: "Fee", align: "right", hideBelow: "md", cell: (f) => <span className="num">{formatPrice(f.fee, 4)}</span> },
-    { key: "r", header: "Realised", align: "right", sortValue: (f) => f.realizedPnl, cell: (f) => <span className={cn("num", f.realizedPnl > 0 ? "text-bull" : f.realizedPnl < 0 ? "text-bear" : "")}>{formatSigned(f.realizedPnl)}</span> },
+    { key: "r", header: "Realised", align: "right", sortValue: (f) => f.realizedPnl, cell: (f) => <span className={cn("num", f.realizedPnl > 0 ? "text-gain" : f.realizedPnl < 0 ? "text-loss" : "")}>{formatSigned(f.realizedPnl)}</span> },
   ];
   if (fills.length === 0) return <StateView state="empty" compact title="No fills yet" description="Fills appear when paper orders execute against live prices." />;
   return <Table columns={cols} rows={rows} rowKey={(f) => `${f.orderId}-${f.time}`} caption="Paper fills" maxHeight={360} dense initialSort={{ key: "t", dir: "desc" }} />;

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { BrokerQuote, Instrument } from "@/lib/brokers/types";
 import { useBroker } from "@/lib/store/broker";
 import { useHealth } from "@/lib/store/health";
@@ -22,18 +22,16 @@ async function getJson<T>(url: string): Promise<T> {
 }
 
 /**
- * Live India quotes from the active broker (Kite or Angel One), polled through our own server routes every
- * `pollMs`. Only runs when `enabled` (broker connected).
- *
- * Security trade-off: Kite's ticker WebSocket authenticates with the broker session token in its
- * query string, so a browser-side ticker would have to be handed the token. Serverless route handlers can't
- * hold a long-lived WebSocket to relay it, so the token stays server-side and quotes refresh by REST polling
- * (Kite allows ~1 quote request/s per user). A future relay would need a long-running server.
+ * Live India quotes from the active broker (Kite or Angel One), polled server-side via REST every `pollMs`.
+ * The broker access token never reaches the browser: there is no client WebSocket to the broker.
+ * Only runs when `enabled` (broker connected).
  */
-export function useKiteQuotes(instruments: string[], enabled: boolean, pollMs = 5000) {
+export function useKiteQuotes(instruments: string[], enabled: boolean, pollMs = 2000) {
   const provider = useBroker((s) => s.status?.india.provider ?? "kite");
   const [state, setState] = useState<KiteFetchState>({ kind: "idle" });
+  const [tickAt, setTickAt] = useState<number | null>(null);
   const key = instruments.join("|");
+  const tokensRef = useRef<Map<number, string>>(new Map());
 
   useEffect(() => {
     if (!enabled || instruments.length === 0) {
@@ -47,12 +45,14 @@ export function useKiteQuotes(instruments: string[], enabled: boolean, pollMs = 
         const q = instruments.map((i) => `i=${encodeURIComponent(i)}`).join("&");
         const body = await getJson<{ quotes: Record<string, BrokerQuote>; fetchedAt: number; rttMs: number }>(`/api/broker/${provider}/quote?${q}`);
         if (!alive) return;
+        tokensRef.current = new Map(Object.values(body.quotes).map((x) => [x.token, x.instrument]));
         setState((prev) => ({
           kind: "ok",
           quotes: prev.kind === "ok" ? { ...prev.quotes, ...body.quotes } : body.quotes,
           fetchedAt: body.fetchedAt,
         }));
         const h = useHealth.getState();
+        setTickAt(Date.now());
         h.upsert(provider, { status: "connected", latencyMs: body.rttMs, latencyLabel: "quote round-trip", lastMessageAt: Date.now(), lastError: null });
       } catch (e) {
         if (!alive) return;
@@ -70,7 +70,7 @@ export function useKiteQuotes(instruments: string[], enabled: boolean, pollMs = 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, enabled, pollMs, provider]);
 
-  return { state };
+  return { state, tickAt };
 }
 
 /** Resolve MCX nearest-month futures (or equities) to tradable instruments on the active broker. */

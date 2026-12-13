@@ -4,9 +4,9 @@ import { cn } from "./cn";
 import { Icon } from "./Icon";
 
 const control =
-  "h-10 w-full rounded-md border border-line-strong bg-surface-2 px-3 text-sm text-fg placeholder:text-fg-muted " +
+  "h-10 w-full rounded-sm border border-line-strong bg-surface-1 px-3 text-sm text-fg placeholder:text-fg-muted " +
   "transition-colors duration-fast hover:border-fg-muted focus:border-focus focus:outline-none focus-visible:outline-2 " +
-  "disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-bear";
+  "disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-loss";
 
 export function FieldShell({
   id,
@@ -30,7 +30,7 @@ export function FieldShell({
       </label>
       {children}
       {error ? (
-        <p id={`${id}-err`} className="text-[12px] text-bear" role="alert">
+        <p id={`${id}-err`} className="text-[12px] text-loss" role="alert">
           {error}
         </p>
       ) : hint ? (
@@ -151,8 +151,8 @@ export function Switch({
           "relative inline-flex h-6 w-11 shrink-0 items-center rounded-pill border transition-colors duration-base disabled:opacity-50",
           checked
             ? tone === "danger"
-              ? "border-bear bg-bear/80"
-              : "border-brand-primary bg-brand-primary"
+              ? "border-loss bg-loss/80"
+              : "border-accent bg-accent"
             : "border-line-strong bg-surface-3",
         )}
       >

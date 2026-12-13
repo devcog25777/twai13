@@ -31,7 +31,7 @@ export function FxSymbol({ pair }: { pair: string }) {
     <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
       <div>
         <nav aria-label="Breadcrumb" className="text-[12px] text-fg-muted">
-          <Link href="/markets?tab=forex" className="hover:text-fg">Markets</Link> / Forex
+          <Link href="/app/markets?tab=forex" className="hover:text-fg">Markets</Link> / Forex
         </nav>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <h1 className="num text-2xl font-semibold">{base}/{quote}</h1>

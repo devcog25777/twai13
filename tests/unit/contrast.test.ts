@@ -23,14 +23,9 @@ const themes = {
 
 const surfaces = ["bg", "surface-1", "surface-2", "surface-3"];
 const bodyText = ["text-primary", "text-secondary", "text-muted"];
-const accentText = [
-  "brand-violet-text", "brand-aqua-text", "brand-lime-text",
-  "bullish", "bearish", "warning", "neutral", "info",
-  "agent-core", "agent-market", "agent-strategy", "agent-backtest", "agent-execution",
-  "agent-risk", "agent-research", "agent-portfolio", "agent-system",
-];
+const accentText = ["accent-text", "gain", "loss", "caution", "info", "neutral"];
 
-describe.each(Object.entries(themes))("Aurora AI %s theme — WCAG 2.2 AA", (_name, t) => {
+describe.each(Object.entries(themes))("Still Water %s theme — WCAG 2.2 AA", (_name, t) => {
   for (const fg of [...bodyText, ...accentText]) {
     for (const bg of surfaces) {
       it(`${fg} on ${bg} ≥ 4.5:1`, () => {
@@ -42,9 +37,15 @@ describe.each(Object.entries(themes))("Aurora AI %s theme — WCAG 2.2 AA", (_na
       });
     }
   }
-  it("text-on-brand on brand-primary ≥ 4.5:1", () => {
-    expect(contrastRatio(t["text-on-brand"]!, t["brand-primary"]!)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(t["text-on-brand"]!, t["brand-primary-hover"]!)).toBeGreaterThanOrEqual(4.5);
+  it("text-on-accent on Tide accent (and hover) ≥ 4.5:1", () => {
+    expect(contrastRatio(t["text-on-accent"]!, t["accent"]!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(t["text-on-accent"]!, t["accent-hover"]!)).toBeGreaterThanOrEqual(4.5);
+  });
+  it("text-inverse on surface-inverse ≥ 4.5:1", () => {
+    expect(contrastRatio(t["text-inverse"]!, t["surface-inverse"]!)).toBeGreaterThanOrEqual(4.5);
+  });
+  it("Tide accent and strong borders vs surfaces ≥ 3:1 (non-text UI)", () => {
+    for (const bg of surfaces) expect(contrastRatio(t["accent"]!, t[bg]!)).toBeGreaterThanOrEqual(3);
   });
   it("focus ring vs surfaces ≥ 3:1 (non-text)", () => {
     for (const bg of surfaces) expect(contrastRatio(t["focus-ring"]!, t[bg]!)).toBeGreaterThanOrEqual(3);

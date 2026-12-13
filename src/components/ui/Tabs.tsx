@@ -48,7 +48,7 @@ export function Tabs({
     <div
       role="tablist"
       aria-label={label}
-      className={cn("flex max-w-full gap-1 overflow-x-auto rounded-md border border-line bg-surface-2 p-1", className)}
+      className={cn("flex max-w-full gap-5 overflow-x-auto border-b border-line", className)}
     >
       {items.map((t, i) => {
         const selected = t.id === value;
@@ -67,11 +67,11 @@ export function Tabs({
             onKeyDown={(e) => onKey(e, i)}
             data-tab-id={t.id}
             className={cn(
-              "inline-flex shrink-0 items-center gap-2 rounded-sm font-medium transition-colors duration-fast",
-              size === "sm" ? "h-7 px-2.5 text-[12px]" : "h-8 px-3 text-[13px]",
+              "-mb-px inline-flex shrink-0 items-center gap-2 border-b-2 font-medium transition-colors duration-fast",
+              size === "sm" ? "h-8 px-0.5 text-[12px]" : "h-9 px-0.5 text-[13px]",
               selected
-                ? "bg-surface-1 text-fg shadow-sm ring-1 ring-line-strong"
-                : "text-fg-secondary hover:bg-surface-1/60 hover:text-fg",
+                ? "border-accent text-fg"
+                : "border-transparent text-fg-secondary hover:text-fg",
             )}
           >
             {t.label}

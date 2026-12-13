@@ -16,9 +16,9 @@ const Ctx = createContext<{ push: (t: Omit<ToastItem, "id">) => void } | null>(n
 
 const TONE: Record<ToastTone, { icon: IconName; cls: string }> = {
   info: { icon: "info", cls: "text-info" },
-  success: { icon: "check", cls: "text-bull" },
-  warning: { icon: "alert", cls: "text-warn" },
-  error: { icon: "alert", cls: "text-bear" },
+  success: { icon: "check", cls: "text-gain" },
+  warning: { icon: "alert", cls: "text-caution" },
+  error: { icon: "alert", cls: "text-loss" },
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {

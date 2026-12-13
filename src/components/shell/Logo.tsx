@@ -1,24 +1,19 @@
+/** A single still line over a horizon: TradingWave's mark. Drawn in ink; inherits currentColor. */
 export function LogoMark({ size = 28 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden focusable="false">
-      <defs>
-        <linearGradient id="twai-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#8B5CF6" />
-          <stop offset="0.6" stopColor="#00E5C3" />
-          <stop offset="1" stopColor="#B4FF5C" />
-        </linearGradient>
-      </defs>
-      <path d="M16 2.5l11.7 6.75v13.5L16 29.5 4.3 22.75V9.25z" fill="none" stroke="url(#twai-g)" strokeWidth="2" />
-      <path d="M8.5 18.5l3.2-4.2 3.1 3.2 3.6-6.4 2.4 3.4 2.7-2" fill="none" stroke="url(#twai-g)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden focusable="false" className="text-fg">
+      <rect x="1.5" y="1.5" width="29" height="29" rx="3" fill="none" stroke="currentColor" strokeOpacity="0.35" />
+      <path d="M5 18c3.2 0 3.6-5 6.8-5s3.6 5 6.8 5 3.6-5 6.8-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M5 23.5h22" stroke="currentColor" strokeOpacity="0.35" strokeLinecap="round" />
     </svg>
   );
 }
 
 export function Wordmark() {
   return (
-    <span className="flex items-baseline gap-1.5 font-display text-[15px] font-semibold tracking-tight text-fg">
+    <span className="flex items-baseline gap-1.5 text-[15px] font-semibold tracking-tight text-fg">
       TradingWave
-      <span className="rounded-xs bg-brand-violet/15 px-1 font-mono text-[10px] font-semibold tracking-widest text-brand-violet-text">AI</span>
+      <span className="font-mono text-[10px] font-medium tracking-[0.14em] text-fg-muted">AI</span>
     </span>
   );
 }

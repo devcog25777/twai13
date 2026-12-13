@@ -1,4 +1,4 @@
-export { Button, IconButton } from "./Button";
+export { Button, IconButton, buttonClass } from "./Button";
 export { Panel, Card } from "./Card";
 export { Badge, type Tone } from "./Badge";
 export { StatusDot, STATE_LABEL, type DotState } from "./StatusDot";

@@ -16,7 +16,7 @@ export async function requireKite(): Promise<{ session: BrokerSession } | { resp
     return { response: jsonError("Kite Connect is not configured on this server.", 503, "not_configured") };
   }
   const jar = await cookies();
-  const session = unsealSession(jar.get(KITE_COOKIE)?.value, KITE_COOKIE);
+  const session = unsealSession(jar.get(KITE_COOKIE)?.value);
   if (!session) return { response: jsonError("Kite login required.", 401, "login_required") };
   return { session };
 }
@@ -32,7 +32,7 @@ export async function requireAngel(): Promise<{ session: BrokerSession } | { res
     return { response: jsonError("Angel One SmartAPI is not configured on this server.", 503, "not_configured") };
   }
   const jar = await cookies();
-  const session = unsealSession(jar.get(ANGEL_COOKIE)?.value, ANGEL_COOKIE);
+  const session = unsealSession(jar.get(ANGEL_COOKIE)?.value);
   if (!session) return { response: jsonError("Angel One login required.", 401, "login_required") };
   return { session };
 }

@@ -1,4 +1,5 @@
 /**
+// Binary parser kept for a future server-side relay. Never send the access token to the browser.
  * Kite Connect WebSocket (wss://ws.kite.trade) binary tick parser.
  * Spec: https://kite.trade/docs/connect/v3/websocket/
  *  - A binary message starts with int16 packet count, then for each packet an

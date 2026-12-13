@@ -48,5 +48,5 @@ export const PROVIDER_LABEL: Record<IndiaProvider, string> = { kite: "Zerodha Ki
 /** Where a disconnected provider signs in: Kite redirects; Angel One signs in on the Settings form. */
 export const PROVIDER_LOGIN_HREF: Record<IndiaProvider, string> = {
   kite: "/api/broker/kite/login",
-  angel: "/settings#angel-login",
+  angel: "/app/settings#angel-login",
 };

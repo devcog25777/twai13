@@ -1,11 +1,16 @@
 import Link from "next/link";
-import { Button, StateView } from "@/components/ui";
+import { buttonClass } from "@/components/ui/Button";
 
 export default function NotFound() {
   return (
-    <div className="mx-auto max-w-xl py-10">
-      <h1 className="sr-only">Not found</h1>
-      <StateView state="empty" title="Page not found" description="That route or symbol does not exist." action={<Link href="/"><Button variant="primary">Back to Command Centre</Button></Link>} />
-    </div>
+    <main id="main" className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center px-6 py-16">
+      <p className="eyebrow">404</p>
+      <h1 className="mt-2 font-serif text-4xl font-normal">Nothing here.</h1>
+      <p className="mt-3 text-fg-secondary">That route or symbol doesn&apos;t exist. Older links to the app now live under /app.</p>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link href="/app" className={buttonClass("primary")}>Open Command Centre</Link>
+        <Link href="/" className={buttonClass("outline")}>Home</Link>
+      </div>
+    </main>
   );
 }

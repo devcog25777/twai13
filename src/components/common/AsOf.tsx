@@ -13,7 +13,7 @@ export function AsOf({ ts, staleAfterMs = 10_000, className, prefix = "as of" }:
   const age = now - ts;
   const stale = age > staleAfterMs;
   return (
-    <span className={cn("num text-[11px]", stale ? "text-warn" : "text-fg-muted", className)}>
+    <span className={cn("num text-[11px]", stale ? "text-caution" : "text-fg-muted", className)}>
       {prefix} {formatTime(ts, tz)} · {formatAge(age)}{age >= 1000 ? " ago" : ""}
       {stale ? <span className="sr-only"> (stale)</span> : null}
     </span>

@@ -50,7 +50,7 @@ export function MobileNav() {
     <>
       <nav
         aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface-1/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         <ul className="grid h-bottomnav grid-cols-5">
           {primary.map((n) => {
@@ -62,7 +62,7 @@ export function MobileNav() {
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex h-full flex-col items-center justify-center gap-1 text-[11px] font-medium",
-                    active ? "text-brand-aqua-text" : "text-fg-secondary",
+                    active ? "text-accent-text" : "text-fg-secondary",
                   )}
                 >
                   <Icon name={n.icon} size={20} />
@@ -80,7 +80,7 @@ export function MobileNav() {
               onClick={() => setOpen(true)}
               className={cn(
                 "flex h-full w-full flex-col items-center justify-center gap-1 text-[11px] font-medium",
-                moreActive ? "text-brand-aqua-text" : "text-fg-secondary",
+                moreActive ? "text-accent-text" : "text-fg-secondary",
               )}
             >
               <Icon name="menu" size={20} />
@@ -91,14 +91,14 @@ export function MobileNav() {
       </nav>
       {open ? (
         <div className="fixed inset-0 z-50 md:hidden">
-          <div className="absolute inset-0 bg-black/60" aria-hidden onClick={() => setOpen(false)} />
+          <div className="absolute inset-0 bg-black/50" aria-hidden onClick={() => setOpen(false)} />
           <div
             id="mobile-drawer"
             ref={drawer}
             role="dialog"
             aria-modal="true"
             aria-label="All sections"
-            className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-xl border-t border-line-strong bg-surface-1 p-4 pb-[calc(env(safe-area-inset-bottom)+16px)] shadow-lg"
+            className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-lg border-t border-line-strong bg-surface-1 p-4 pb-[calc(env(safe-area-inset-bottom)+16px)] shadow-lg"
           >
             <div className="mb-3 flex items-center justify-between">
               <span className="flex items-center gap-2">
@@ -107,7 +107,7 @@ export function MobileNav() {
               </span>
               <IconButton icon="x" label="Close menu" size="sm" onClick={() => setOpen(false)} />
             </div>
-            <ul className="grid grid-cols-2 gap-2">
+            <ul className="ruled border-y border-line">
               {NAV.map((n) => {
                 const active = isActive(pathname, n.href);
                 return (
@@ -116,11 +116,11 @@ export function MobileNav() {
                       href={n.href}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex h-12 items-center gap-2.5 rounded-md border px-3 text-sm font-medium",
-                        active ? "border-brand-aqua/50 bg-surface-3 text-fg" : "border-line text-fg-secondary",
+                        "flex h-12 items-center gap-3 px-2 text-sm",
+                        active ? "font-medium text-fg" : "text-fg-secondary",
                       )}
                     >
-                      <Icon name={n.icon} size={18} className={active ? "text-brand-aqua-text" : undefined} />
+                      <Icon name={n.icon} size={18} className={active ? "text-accent-text" : undefined} />
                       {n.label}
                     </Link>
                   </li>

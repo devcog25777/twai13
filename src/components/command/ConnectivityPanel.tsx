@@ -10,7 +10,7 @@ export function ConnectivityPanel() {
   const conns = useHealth((s) => s.connections);
   const now = useNow(1000);
   return (
-    <Panel title="Connectivity" eyebrow="Data & integrations" padded={false} footer={<Link href="/system" className="text-brand-aqua-text hover:underline">Full system health →</Link>}>
+    <Panel title="Connectivity" eyebrow="Data & integrations" padded={false} footer={<Link href="/app/system" className="text-accent-text hover:underline">Full system health →</Link>}>
       <ul className="divide-y divide-line">
         {Object.values(conns).map((c) => {
           const age = now && c.lastMessageAt ? now - c.lastMessageAt : null;

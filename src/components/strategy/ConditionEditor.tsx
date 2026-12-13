@@ -129,7 +129,7 @@ export function ConditionList({
         onClick={() =>
           onChange([...conditions, { id: uid("c_"), left: { kind: "price", field: "close" }, op: "gt", right: { kind: "sma", period: 50 } }])
         }
-        className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-md border border-dashed border-line-strong px-3 text-[13px] text-fg-secondary hover:border-brand-aqua hover:text-fg"
+        className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-md border border-dashed border-line-strong px-3 text-[13px] text-fg-secondary hover:border-accent hover:text-fg"
       >
         + Add condition
       </button>

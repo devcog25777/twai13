@@ -19,7 +19,7 @@ export function AccountSummary() {
         {items.map(([k, val, tone, hint]) => (
           <div key={k} className="panel px-3 py-2.5">
             <dt className="eyebrow">{k}</dt>
-            <dd className={cn("num mt-1 text-lg font-semibold", tone === "bull" && "text-bull", tone === "bear" && "text-bear")}>{val}</dd>
+            <dd className={cn("num mt-1 text-lg font-semibold", tone === "bull" && "text-gain", tone === "bear" && "text-loss")}>{val}</dd>
             {hint ? <dd className="text-[11px] text-fg-muted">{hint}</dd> : null}
           </div>
         ))}

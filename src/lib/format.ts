@@ -48,6 +48,12 @@ export function formatINR(value: number | null | undefined, decimals = 2): strin
   return value.toLocaleString("en-IN", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
+/** "₹1,23,456.00"; non-finite values return "n/a" so missing money is never shown as a dash. */
+export function formatRupees(value: number | null | undefined, decimals = 2): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "n/a";
+  return `${value < 0 ? "−" : ""}₹${Math.abs(value).toLocaleString("en-IN", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+}
+
 export function formatPercent(value: number | null | undefined, decimals = 2, signed = true): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
   const abs = Math.abs(value * 100).toFixed(decimals);

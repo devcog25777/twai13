@@ -5,13 +5,13 @@
  *
  *  - MARKET orders fill immediately at the latest live trade price ± slippage,
  *    and are rejected when no live price is available or it is stale.
- *  - LIMIT orders that are marketable on arrival (buy limit ≥ last, sell limit ≤ last) fill
- *    immediately at the market price ± slippage, never worse than the limit.
- *  - Resting LIMIT buy fills when last price ≤ limit (at the limit price); LIMIT sell when ≥ limit.
+ *  - LIMIT buy fills when last price ≤ limit; LIMIT sell when ≥ limit. A limit that is already
+ *    marketable on arrival fills at the live price (price improvement); a resting limit that
+ *    is crossed later fills at its limit price.
  *  - STOP buy triggers when last ≥ stop; STOP sell when last ≤ stop; fills at last price ± slippage.
  *  - Pre-trade risk: kill switch, cash / holdings, max order notional, max position notional
- *    (held + open buy orders + this order),
- *    max daily loss (blocks buys only; exits are always allowed).
+ *    (including open buy orders), max daily loss. The daily loss limit only blocks buys:
+ *    exits (sells that reduce a long) are always allowed.
  */
 
 export type Side = "buy" | "sell";
@@ -120,14 +120,6 @@ function reject(state: PaperState, o: NewOrder, now: number, reason: string): Pa
   return { ...state, orders: [order, ...state.orders] };
 }
 
-/**
- * Spot, long-only: every buy adds exposure, every sell reduces it (sells are capped at the
- * held quantity, so a sell can never open a short).
- */
-export function isRiskIncreasing(o: Pick<NewOrder, "side">): boolean {
-  return o.side === "buy";
-}
-
 /** Pre-trade validation independent of price triggers. Returns a reason or null. */
 export function preTradeCheck(state: PaperState, o: NewOrder, refPrice: number | null, now = Date.now()): string | null {
   if (state.killSwitch) return "Kill switch is engaged — new orders are blocked.";
@@ -141,10 +133,12 @@ export function preTradeCheck(state: PaperState, o: NewOrder, refPrice: number |
     return `Order notional ${notional.toFixed(2)} exceeds limit ${state.limits.maxOrderNotional}.`;
   const pos = state.positions[o.symbol];
   if (o.side === "buy") {
-    // Resting buys on this symbol will add to the position if they fill, so they count too.
-    const after = ((pos?.qty ?? 0) + o.qty) * px + pendingBuyNotional(state, o.symbol);
+    const pendingBuyQty = state.orders
+      .filter((x) => x.status === "open" && x.side === "buy" && x.symbol === o.symbol)
+      .reduce((a, x) => a + x.qty, 0);
+    const after = ((pos?.qty ?? 0) + pendingBuyQty + o.qty) * px;
     if (after > state.limits.maxPositionNotional)
-      return `Position incl. open buy orders would reach ${after.toFixed(2)}, above limit ${state.limits.maxPositionNotional}.`;
+      return `Position would reach ${after.toFixed(2)}, above limit ${state.limits.maxPositionNotional}.`;
     const reserved = reservedCash(state);
     if (notional * (1 + state.feeBps / 10_000) > state.cash - reserved) return "Insufficient paper cash.";
   } else {
@@ -153,33 +147,11 @@ export function preTradeCheck(state: PaperState, o: NewOrder, refPrice: number |
       .reduce((a, x) => a + x.qty, 0);
     if (o.qty > (pos?.qty ?? 0) - reservedQty + 1e-12) return "Cannot sell more than held (spot, no shorting).";
   }
-  // The daily loss limit pauses new risk only. Sells reduce a long-only spot position,
-  // so exits are always allowed even after the limit is hit.
-  if (isRiskIncreasing(o)) {
+  if (o.side === "buy") {
     const today = state.dailyRealized[dayKey(now)] ?? 0;
-    if (today <= -state.limits.maxDailyLoss) return "Daily loss limit reached — new buys paused until next day; exits are still allowed.";
+    if (today <= -state.limits.maxDailyLoss) return "Daily loss limit reached — new buys paused until next day. You can still close positions.";
   }
   return null;
-}
-
-/** Open buy orders that could still add to a position (all symbols, or one). */
-function openBuys(state: PaperState, symbol?: string): PaperOrder[] {
-  return state.orders.filter((x) => x.status === "open" && x.side === "buy" && (symbol === undefined || x.symbol === symbol));
-}
-
-/** Notional of resting buy orders, valued at their own limit / stop price. */
-export function pendingBuyNotional(state: PaperState, symbol?: string): number {
-  return openBuys(state, symbol).reduce((a, x) => a + x.qty * (x.limitPrice ?? x.stopPrice ?? 0), 0);
-}
-
-/**
- * Committed exposure: held positions at their marks (average cost when no mark is given)
- * plus every resting buy order, which would add exposure if it filled.
- */
-export function committedExposure(state: PaperState, marks: Record<string, number | undefined> = {}): number {
-  let held = 0;
-  for (const p of Object.values(state.positions)) if (p.qty > 0) held += p.qty * (marks[p.symbol] ?? p.avgPrice);
-  return held + pendingBuyNotional(state);
 }
 
 function reservedCash(state: PaperState): number {
@@ -226,19 +198,6 @@ function slipped(price: number, side: Side, bps: number): number {
   return side === "buy" ? price * (1 + s) : price * (1 - s);
 }
 
-/** A limit order is marketable when it would trade immediately against the current price. */
-export function isMarketable(o: Pick<NewOrder, "side" | "limitPrice">, price: number): boolean {
-  if (o.limitPrice === undefined) return false;
-  return o.side === "buy" ? o.limitPrice >= price : o.limitPrice <= price;
-}
-
-/** Fill price for a limit order that is marketable on arrival: market ± slippage, capped at the limit. */
-export function marketableLimitFill(o: Pick<NewOrder, "side" | "limitPrice">, price: number, slippageBps: number): number {
-  const px = slipped(price, o.side, slippageBps);
-  const limit = o.limitPrice!;
-  return o.side === "buy" ? Math.min(px, limit) : Math.max(px, limit);
-}
-
 /** Submit an order. Market orders need a fresh live price. */
 export function submitOrder(state: PaperState, o: NewOrder, live: LivePrice | null, now: number): PaperState {
   const fresh = live && now - live.ts <= STALE_PRICE_MS ? live.price : null;
@@ -249,13 +208,20 @@ export function submitOrder(state: PaperState, o: NewOrder, live: LivePrice | nu
   let next: PaperState = { ...state, orders: [order, ...state.orders] };
   if (o.type === "market") {
     next = applyFill(next, order, slipped(fresh!, o.side, state.slippageBps), now);
-  } else if (o.type === "limit" && fresh !== null && isMarketable(o, fresh)) {
-    // Marketable on arrival: it takes liquidity at the market price, never worse than its limit.
-    next = applyFill(next, order, marketableLimitFill(o, fresh, state.slippageBps), now);
+  } else if (o.type === "limit" && fresh !== null && isMarketableLimit(o, fresh)) {
+    // Marketable on arrival: take the live price, like a real exchange would.
+    const px = slipped(fresh, o.side, state.slippageBps);
+    // Never fill worse than the limit.
+    next = applyFill(next, order, o.side === "buy" ? Math.min(px, o.limitPrice!) : Math.max(px, o.limitPrice!), now);
   } else if (fresh !== null) {
     next = matchOnPrice(next, o.symbol, fresh, now);
   }
   return next;
+}
+
+export function isMarketableLimit(o: { side: Side; limitPrice?: number }, price: number): boolean {
+  if (o.limitPrice === undefined) return false;
+  return o.side === "buy" ? price <= o.limitPrice : price >= o.limitPrice;
 }
 
 /** Run resting orders for `symbol` against a new live trade price. */
@@ -302,10 +268,6 @@ export interface Valuation {
   unrealizedPnl: number;
   realizedPnl: number;
   grossExposure: number;
-  /** Notional of resting buy orders (would add exposure if they fill). */
-  openBuyNotional: number;
-  /** grossExposure + openBuyNotional. */
-  committedExposure: number;
   /** Symbols held without a fresh price (valued at average cost). */
   unpriced: string[];
 }
@@ -331,8 +293,6 @@ export function valuePortfolio(state: PaperState, prices: Record<string, LivePri
     unrealizedPnl: unrealized,
     realizedPnl: realized,
     grossExposure: positionsValue,
-    openBuyNotional: pendingBuyNotional(state),
-    committedExposure: positionsValue + pendingBuyNotional(state),
     unpriced,
   };
 }

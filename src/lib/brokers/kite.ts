@@ -117,6 +117,10 @@ export class KiteAdapter implements BrokerAdapter {
   }
 
   /** Public api_key (not a secret; it appears in Kite's own login URL). */
+  publicApiKey(): string {
+    return this.apiKey;
+  }
+
   loginUrl(): string {
     if (!this.isConfigured()) throw new BrokerError("Kite is not configured", 503, "not_configured");
     return `${LOGIN}?v=3&api_key=${encodeURIComponent(this.apiKey)}`;

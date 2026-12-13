@@ -57,8 +57,8 @@ export function PriceCell({
       className={cn(
         "num inline-flex items-center justify-end gap-1 rounded-xs px-1 font-medium",
         sz,
-        dir === "up" && "text-bull",
-        dir === "down" && "text-bear",
+        dir === "up" && "text-gain",
+        dir === "down" && "text-loss",
         !dir && "text-fg",
         flash === "up" && "animate-flash-up",
         flash === "down" && "animate-flash-down",
@@ -81,7 +81,7 @@ export function ChangeCell({ value, className }: { value: number | null | undefi
   const down = value < 0;
   const pct = Math.abs(value * 100).toFixed(2);
   return (
-    <span className={cn("num inline-flex items-center justify-end gap-0.5 text-[13px]", up && "text-bull", down && "text-bear", !up && !down && "text-fg-secondary", className)}>
+    <span className={cn("num inline-flex items-center justify-end gap-0.5 text-[13px]", up && "text-gain", down && "text-loss", !up && !down && "text-fg-secondary", className)}>
       {up || down ? <Icon name={up ? "arrowUp" : "arrowDown"} size={11} strokeWidth={2.25} /> : null}
       {up ? "+" : down ? "−" : ""}
       {pct}%<span className="sr-only">{up ? " gain" : down ? " loss" : ""}</span>

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Button, Input, useToast } from "@/components/ui";
 import { useBroker } from "@/lib/store/broker";
+import { useLive } from "@/lib/store/live";
 
 /**
  * Angel One SmartAPI sign-in: client ID, MPIN and the current TOTP code.
@@ -31,7 +32,7 @@ export function AngelLogin({ compact = false, id }: { compact?: boolean; id?: st
       setPin("");
       setTotp("");
       push({ tone: "success", title: "Angel One connected", body: body.userName ? `Signed in as ${body.userName}` : undefined });
-      await refresh();
+      await Promise.all([refresh(), useLive.getState().refresh()]);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -56,7 +57,7 @@ export function AngelLogin({ compact = false, id }: { compact?: boolean; id?: st
         {busy ? "Signing in…" : "Sign in to Angel One"}
       </Button>
       {error ? (
-        <p role="alert" className="text-[12px] text-bear sm:col-span-4">
+        <p role="alert" className="text-[12px] text-loss sm:col-span-4">
           {error}
         </p>
       ) : null}

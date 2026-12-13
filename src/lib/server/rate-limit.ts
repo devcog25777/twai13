@@ -1,43 +1,34 @@
 import "server-only";
-
 /**
- * In-memory token bucket keyed by client (IP). Per server instance: on serverless each warm
- * instance keeps its own buckets, so the effective global limit is per-instance. Good enough
- * to stop casual abuse of a paid upstream; use a shared store (Redis/Upstash) for a hard cap.
+ * Small in-memory sliding-window limiter. Per serverless instance only, so it is a
+ * first line of defence; add a shared store (e.g. Upstash Redis) for production scale.
  */
-export interface TakeResult {
-  ok: boolean;
-  remaining: number;
-  /** Whole seconds until one token is available again (0 when ok). */
-  retryAfterSec: number;
+const hits = new Map<string, number[]>();
+
+export function rateLimit(key: string, limit: number, windowMs: number, now = Date.now()): { ok: boolean; retryAfterS: number } {
+  const arr = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
+  if (arr.length >= limit) {
+    hits.set(key, arr);
+    return { ok: false, retryAfterS: Math.max(1, Math.ceil((windowMs - (now - arr[0]!)) / 1000)) };
+  }
+  arr.push(now);
+  hits.set(key, arr);
+  if (hits.size > 5000) for (const [k, v] of hits) if (!v.some((t) => now - t < windowMs)) hits.delete(k);
+  return { ok: true, retryAfterS: 0 };
 }
 
-export class TokenBucket {
-  private buckets = new Map<string, { tokens: number; ts: number }>();
+export function clientIp(headers: Headers): string {
+  return headers.get("x-real-ip") ?? headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+}
 
-  constructor(
-    readonly capacity: number,
-    readonly refillPerSec: number,
-    private readonly maxKeys = 10_000,
-  ) {}
-
-  take(key: string, now = Date.now()): TakeResult {
-    const b = this.buckets.get(key) ?? { tokens: this.capacity, ts: now };
-    const tokens = Math.min(this.capacity, b.tokens + ((now - b.ts) / 1000) * this.refillPerSec);
-    if (tokens < 1) {
-      this.buckets.set(key, { tokens, ts: now });
-      return { ok: false, remaining: 0, retryAfterSec: Math.max(1, Math.ceil((1 - tokens) / this.refillPerSec)) };
-    }
-    this.buckets.delete(key); // re-insert to keep Map order ≈ LRU
-    this.buckets.set(key, { tokens: tokens - 1, ts: now });
-    if (this.buckets.size > this.maxKeys) {
-      const oldest = this.buckets.keys().next().value;
-      if (oldest !== undefined) this.buckets.delete(oldest);
-    }
-    return { ok: true, remaining: Math.floor(tokens - 1), retryAfterSec: 0 };
-  }
-
-  reset() {
-    this.buckets.clear();
+/** True when the request comes from this site (Origin, else Referer, host matches Host). */
+export function sameOrigin(headers: Headers): boolean {
+  const host = headers.get("x-forwarded-host") ?? headers.get("host");
+  const src = headers.get("origin") ?? headers.get("referer");
+  if (!host || !src) return false;
+  try {
+    return new URL(src).host === host;
+  } catch {
+    return false;
   }
 }

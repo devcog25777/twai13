@@ -66,7 +66,7 @@ export function OrderTicket({ initialSymbol }: { initialSymbol?: string }) {
             onClick={() => setSide(s)}
             className={cn(
               "h-10 rounded-md border text-sm font-semibold uppercase tracking-wide transition-colors",
-              side === s ? (s === "buy" ? "border-bull bg-bull/10 text-bull" : "border-bear bg-bear/10 text-bear") : "border-line text-fg-secondary hover:bg-surface-2",
+              side === s ? (s === "buy" ? "border-gain bg-gain/10 text-gain" : "border-loss bg-loss/10 text-loss") : "border-line text-fg-secondary hover:bg-surface-2",
             )}
           >
             {s}
@@ -86,7 +86,7 @@ export function OrderTicket({ initialSymbol }: { initialSymbol?: string }) {
         Est. notional: {notional ? `${formatPrice(notional, 2)} USDT` : "—"} {qd ? <span className="text-fg-muted">· step {meta?.stepSize}</span> : null}
       </p>
       {kill ? <Badge tone="bear">Kill switch engaged — orders blocked</Badge> : null}
-      {type === "market" && stale ? <p className="text-[12px] text-warn">No fresh live price — market orders will be rejected.</p> : null}
+      {type === "market" && stale ? <p className="text-[12px] text-caution">No fresh live price — market orders will be rejected.</p> : null}
       <Button type="submit" variant="primary" disabled={!(q > 0) || (type !== "market" && !(Number(px) > 0))}>
         Place paper {side} order
       </Button>

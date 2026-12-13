@@ -1,62 +1,51 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { jsonError } from "@/lib/brokers/route-helpers";
-import { buildExplainPrompt, EXPLAIN_MAX_BODY_BYTES, explainLimiter, parseExplainPayload } from "@/lib/server/explain-payload";
-import { clientIp, isSameOrigin, readBodyCapped } from "@/lib/server/request-guard";
+import { clientIp, rateLimit, sameOrigin } from "@/lib/server/rate-limit";
+import { parseExplainPayload } from "@/lib/server/explain-payload";
 
 export const dynamic = "force-dynamic";
 
 /**
  * Optional plain-language explanation of a backtest's metrics via Gemini.
- * Guarded: same-origin only, rate-limited per IP, JSON ≤ 8 KB, strict schema, prompt ≤ 4,000 chars.
- * Upstream errors are logged server-side and never echoed; the API key is only sent to Google.
+ * Returns 503 not_configured when GEMINI_API_KEY is absent. The model only
+ * receives numbers the user's own backtest produced.
+ *
+ * Protection: same-origin only, optional shared token (EXPLAIN_TOKEN, sent as x-explain-token),
+ * schema-validated payload capped at 4 KB, and 5 requests per minute per IP.
  */
 export async function POST(req: NextRequest) {
-  if (!isSameOrigin(req)) return jsonError("Cross-origin requests are not allowed.", 403, "forbidden");
-
-  const rl = explainLimiter.take(clientIp(req));
-  if (!rl.ok) {
-    return NextResponse.json(
-      { error: { message: `Too many requests. Try again in ${rl.retryAfterSec}s.`, code: "rate_limited" } },
-      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec), "Cache-Control": "no-store" } },
-    );
-  }
-
-  if (!(req.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json"))
-    return jsonError("Content-Type must be application/json.", 415, "unsupported_media_type");
-  const body = await readBodyCapped(req, EXPLAIN_MAX_BODY_BYTES);
-  if (!body.ok) return jsonError("Request body is too large.", 413, "payload_too_large");
-  let raw: unknown;
-  try {
-    raw = JSON.parse(body.text);
-  } catch {
-    return jsonError("Invalid JSON", 400, "bad_request");
-  }
-  const parsed = parseExplainPayload(raw);
-  if (!parsed.ok) return jsonError(parsed.error, 400, "bad_request");
-
   const key = process.env.GEMINI_API_KEY?.trim();
-  if (!key) return jsonError("Explanations are not configured on this server.", 503, "not_configured");
+  if (!key) return jsonError("GEMINI_API_KEY is not set on the server.", 503, "not_configured");
   const model = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
-  const prompt = buildExplainPrompt(parsed.value);
-
+  if (!sameOrigin(req.headers)) return jsonError("Cross-origin requests are not allowed.", 403, "forbidden");
+  const token = process.env.EXPLAIN_TOKEN?.trim();
+  if (token && req.headers.get("x-explain-token") !== token) return jsonError("Not authorised.", 401, "unauthorised");
+  const rl = rateLimit(`explain:${clientIp(req.headers)}`, 5, 60_000);
+  if (!rl.ok) {
+    const r = jsonError(`Too many requests. Try again in ${rl.retryAfterS}s.`, 429, "rate_limited");
+    r.headers.set("Retry-After", String(rl.retryAfterS));
+    return r;
+  }
+  const parsed = parseExplainPayload(await req.text());
+  if (!parsed.ok) return jsonError(parsed.reason, 400, "bad_request");
+  const text = JSON.stringify(parsed.value);
+  const prompt =
+    "You are a quantitative analyst. Explain these backtest results to a retail trader in under 160 words. " +
+    "Be factual, mention the main risks (drawdown, overfitting, small trade count, fees), do not give investment advice, " +
+    "and do not invent numbers that are not in the data.\n\nDATA:\n" + text;
   try {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 400 } }),
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }] }),
       cache: "no-store",
-      signal: AbortSignal.timeout(20_000),
     });
-    if (!res.ok) {
-      console.error(`[explain] upstream HTTP ${res.status}`);
-      return jsonError("The explanation service is unavailable right now.", 502, "llm_error");
-    }
-    const out = ((await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] })
-      .candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("").trim();
-    if (!out) return jsonError("The explanation service returned nothing.", 502, "llm_error");
-    return NextResponse.json({ text: out.slice(0, 4000), model }, { headers: { "Cache-Control": "no-store" } });
+    const body = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[]; error?: { message?: string } };
+    if (!res.ok) return jsonError(body.error?.message ?? `Gemini HTTP ${res.status}`, 502, "llm_error");
+    const out = body.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("").trim();
+    if (!out) return jsonError("Empty response from model", 502, "llm_error");
+    return NextResponse.json({ text: out, model });
   } catch (e) {
-    console.error(`[explain] upstream failure: ${(e as Error)?.name ?? "Error"}`);
-    return jsonError("The explanation service is unavailable right now.", 502, "llm_error");
+    return jsonError((e as Error).message, 502, "llm_error");
   }
 }

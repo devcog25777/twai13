@@ -80,7 +80,7 @@ export function Modal({
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
         className={cn(
-          "relative z-10 flex max-h-[90dvh] w-full flex-col rounded-t-xl border border-line-strong bg-surface-1 shadow-lg sm:rounded-xl",
+          "relative z-10 flex max-h-[90dvh] w-full flex-col rounded-t-lg border border-line-strong bg-surface-1 shadow-lg sm:rounded-lg",
           size === "sm" ? "sm:max-w-md" : size === "lg" ? "sm:max-w-3xl" : "sm:max-w-xl",
         )}
       >

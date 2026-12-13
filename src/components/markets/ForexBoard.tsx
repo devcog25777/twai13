@@ -18,7 +18,7 @@ export function ForexBoard() {
       header: "Pair",
       sortValue: (r) => r.pair,
       cell: (r) => (
-        <Link href={`/markets/fx-${r.pair}`} className="num font-semibold text-fg hover:text-brand-aqua-text">
+        <Link href={`/app/markets/fx-${r.pair}`} className="num font-semibold text-fg hover:text-accent-text">
           {r.base}/{r.quote}
         </Link>
       ),
@@ -55,7 +55,7 @@ export function ForexBoard() {
       <div className="rounded-md border border-line">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
           <h3 className="text-[13px] font-semibold">Live stablecoin proxies</h3>
-          <Badge tone="aqua">Live</Badge>
+          <Badge tone="neutral">Live</Badge>
           <Badge tone="neutral">Crypto venue</Badge>
         </div>
         <ul className="divide-y divide-line">
@@ -63,7 +63,7 @@ export function ForexBoard() {
             const t = tickers[s];
             return (
               <li key={s} className="flex items-center justify-between gap-3 px-3 py-2.5">
-                <Link href={`/markets/crypto-${s}`} className="num text-[13px] font-semibold hover:text-brand-aqua-text">
+                <Link href={`/app/markets/crypto-${s}`} className="num text-[13px] font-semibold hover:text-accent-text">
                   {s.replace("USDT", "")}/USDT
                 </Link>
                 <span className="flex items-center gap-3">
