@@ -27,7 +27,7 @@ Monitors (`src/lib/agents.ts`) derive their status from real subsystem health. M
 | `/app/system` | Feed health, latency, reconnects, recovery | System monitor | Health store |
 | `/app/settings` | Theme, broker connection, preferences | — | `/api/status` |
 
-Server APIs (`src/app/api`): `broker/angel/{login,logout,quote,historical,instruments,portfolio,positions,orders,orders/preview}`, `live/{state,kill-switch,audit}`, `broker/kite/{login,callback,logout,quote,historical,instruments,portfolio,orders,ticker-auth}`, `explain` (optional Gemini plain-language backtest explanation), `status` (booleans only, never key material).
+Server APIs (`src/app/api`): `broker/angel/{login,logout,quote,historical,instruments,portfolio,positions,orders,orders/preview}`, `live/{state,kill-switch,audit}`, `broker/kite/{login,callback,logout,quote,historical,instruments,portfolio,orders}`, `explain` (optional Gemini plain-language backtest explanation), `status` (booleans only, never key material).
 
 ## Getting started
 
@@ -103,7 +103,7 @@ Live trading is built and fails closed: until every step below is done, `/app/li
    - optional limits: `LIVE_MAX_ORDER_VALUE_INR` (25000), `LIVE_MAX_POSITION_VALUE_INR` (100000), `LIVE_MAX_DAILY_LOSS_INR` (5000), `LIVE_MAX_ORDERS_PER_DAY` (50), `LIVE_MAX_QUANTITY` (10000), `LIVE_MAX_PRICE_DEVIATION` (0.2), `LIVE_ALLOWED_EXCHANGES` (NSE,BSE), `LIVE_ALLOWED_PRODUCTS` (DELIVERY,INTRADAY)
 5. **Deploy, log in, test small.** Redeploy, sign in to Angel One in Settings (client ID, MPIN, TOTP), open `/app/live`, and place a one-share limit order far from the market. Check it in the order book, the Angel One app and the audit log in `/app/risk`, then cancel it. Engage and release the kill switch once.
 
-How a live order flows: the ticket calls `POST /api/broker/angel/orders/preview`, which resolves the instrument from Angel's master, reads positions and the last price, runs the risk checks (`src/lib/live/risk.ts`), writes an audit row and returns a 60-second HMAC token bound to the exact order fields and client. The confirmation modal shows symbol, side, quantity, type, price, estimated value and account; **Place live order** sends the order with that token to `POST /api/broker/angel/orders`, which verifies the token, re-checks the kill switch and limits, claims the token once in the audit log (if that write fails, nothing is sent) and only then calls SmartAPI `placeOrder`. The session JWT stays in the sealed httpOnly cookie; it never reaches the browser.
+How a live order flows: the ticket calls `POST /api/broker/angel/orders/preview`, which resolves the instrument from Angel's master, reads positions and the last price, runs the risk checks (`src/lib/live/risk.ts`), writes an audit row and returns a 60-second HMAC token bound to the exact order fields and client. The confirmation modal shows symbol, side, quantity, type, price, estimated value and account; **Place live order** sends the order with that token to `POST /api/broker/angel/orders`, which verifies the token, re-checks the kill switch and limits, claims the token once in the audit log (if that write fails, nothing is sent) and only then calls SmartAPI `placeOrder`. The session JWT stays in the sealed cookie (AES-256-GCM bound per broker, httpOnly, Secure, SameSite=Strict, Path=/api); it is never returned in JSON, never stored client-side and never handed to a browser WebSocket.
 
 ## Disclaimer
 

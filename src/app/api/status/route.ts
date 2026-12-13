@@ -10,8 +10,8 @@ export const dynamic = "force-dynamic";
 /** Which server-side integrations are configured. Booleans only — never key material. */
 export async function GET() {
   const jar = await cookies();
-  const kiteSession = kite.isConfigured() ? unsealSession(jar.get(KITE_COOKIE)?.value) : null;
-  const angelSession = angel.isConfigured() ? unsealSession(jar.get(ANGEL_COOKIE)?.value) : null;
+  const kiteSession = kite.isConfigured() ? unsealSession(jar.get(KITE_COOKIE)?.value, KITE_COOKIE) : null;
+  const angelSession = angel.isConfigured() ? unsealSession(jar.get(ANGEL_COOKIE)?.value, ANGEL_COOKIE) : null;
   const geminiConfigured = Boolean(process.env.GEMINI_API_KEY?.trim());
   const kiteStatus = {
     configured: kite.isConfigured(),

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { angel } from "@/lib/brokers/angel";
-import { ANGEL_COOKIE, sealSession } from "@/lib/brokers/session";
+import { ANGEL_COOKIE, brokerCookieOptions, sealSession } from "@/lib/brokers/session";
 import { brokerErrorResponse, jsonError } from "@/lib/brokers/route-helpers";
 
 export const dynamic = "force-dynamic";
@@ -28,18 +28,12 @@ export async function POST(req: NextRequest) {
     const session = await angel.createSession({ clientCode, pin, totp, clientIp });
     let sealed: string;
     try {
-      sealed = sealSession(session);
+      sealed = sealSession(session, ANGEL_COOKIE);
     } catch {
       return jsonError("Server needs SESSION_SECRET set to keep a broker session.", 503, "not_configured");
     }
     const res = NextResponse.json({ ok: true, userName: session.userName }, { headers: { "Cache-Control": "no-store" } });
-    res.cookies.set(ANGEL_COOKIE, sealed, {
-      httpOnly: true,
-      secure: req.nextUrl.protocol === "https:",
-      sameSite: "lax",
-      path: "/",
-      expires: new Date(session.expiresAt),
-    });
+    res.cookies.set(ANGEL_COOKIE, sealed, brokerCookieOptions(req.nextUrl, session.expiresAt));
     return res;
   } catch (e) {
     return brokerErrorResponse(e);

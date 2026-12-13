@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { kite } from "@/lib/brokers/kite";
-import { KITE_COOKIE, sealSession } from "@/lib/brokers/session";
+import { KITE_COOKIE, brokerCookieOptions, sealSession } from "@/lib/brokers/session";
 
 export const dynamic = "force-dynamic";
 
@@ -21,13 +21,7 @@ export async function GET(req: NextRequest) {
     const session = await kite.createSession(requestToken);
     url.searchParams.set("kite", "connected");
     const res = NextResponse.redirect(url);
-    res.cookies.set(KITE_COOKIE, sealSession(session), {
-      httpOnly: true,
-      secure: req.nextUrl.protocol === "https:",
-      sameSite: "lax",
-      path: "/",
-      expires: new Date(session.expiresAt),
-    });
+    res.cookies.set(KITE_COOKIE, sealSession(session, KITE_COOKIE), brokerCookieOptions(req.nextUrl, session.expiresAt));
     return res;
   } catch (e) {
     url.searchParams.set("kite", "error");

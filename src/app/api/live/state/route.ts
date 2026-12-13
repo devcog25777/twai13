@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const cfg = liveConfig();
   const jar = await cookies();
-  const session = angel.isConfigured() ? unsealSession(jar.get(ANGEL_COOKIE)?.value) : null;
+  const session = angel.isConfigured() ? unsealSession(jar.get(ANGEL_COOKIE)?.value, ANGEL_COOKIE) : null;
   let killSwitch: KillSwitchState | null = null;
   let dbError: string | null = null;
   if (cfg.enabled) {
