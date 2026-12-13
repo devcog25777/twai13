@@ -8,7 +8,7 @@
  *  - LIMIT buy fills when last price ≤ limit (at the limit price); LIMIT sell when ≥ limit.
  *  - STOP buy triggers when last ≥ stop; STOP sell when last ≤ stop; fills at last price ± slippage.
  *  - Pre-trade risk: kill switch, cash / holdings, max order notional, max position notional,
- *    max daily loss.
+ *    max daily loss (blocks buys only; exits are always allowed).
  */
 
 export type Side = "buy" | "sell";
@@ -117,6 +117,14 @@ function reject(state: PaperState, o: NewOrder, now: number, reason: string): Pa
   return { ...state, orders: [order, ...state.orders] };
 }
 
+/**
+ * Spot, long-only: every buy adds exposure, every sell reduces it (sells are capped at the
+ * held quantity, so a sell can never open a short).
+ */
+export function isRiskIncreasing(o: Pick<NewOrder, "side">): boolean {
+  return o.side === "buy";
+}
+
 /** Pre-trade validation independent of price triggers. Returns a reason or null. */
 export function preTradeCheck(state: PaperState, o: NewOrder, refPrice: number | null, now = Date.now()): string | null {
   if (state.killSwitch) return "Kill switch is engaged — new orders are blocked.";
@@ -141,8 +149,12 @@ export function preTradeCheck(state: PaperState, o: NewOrder, refPrice: number |
       .reduce((a, x) => a + x.qty, 0);
     if (o.qty > (pos?.qty ?? 0) - reservedQty + 1e-12) return "Cannot sell more than held (spot, no shorting).";
   }
-  const today = state.dailyRealized[dayKey(now)] ?? 0;
-  if (today <= -state.limits.maxDailyLoss) return "Daily loss limit reached — trading paused until next day.";
+  // The daily loss limit pauses new risk only. Sells reduce a long-only spot position,
+  // so exits are always allowed even after the limit is hit.
+  if (isRiskIncreasing(o)) {
+    const today = state.dailyRealized[dayKey(now)] ?? 0;
+    if (today <= -state.limits.maxDailyLoss) return "Daily loss limit reached — new buys paused until next day; exits are still allowed.";
+  }
   return null;
 }
 
