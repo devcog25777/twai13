@@ -133,12 +133,11 @@ export function preTradeCheck(state: PaperState, o: NewOrder, refPrice: number |
     return `Order notional ${notional.toFixed(2)} exceeds limit ${state.limits.maxOrderNotional}.`;
   const pos = state.positions[o.symbol];
   if (o.side === "buy") {
-    const pendingBuyQty = state.orders
-      .filter((x) => x.status === "open" && x.side === "buy" && x.symbol === o.symbol)
-      .reduce((a, x) => a + x.qty, 0);
-    const after = ((pos?.qty ?? 0) + pendingBuyQty + o.qty) * px;
+    // Resting buys on this symbol add to the position if they fill, so they count too,
+    // each valued at its own limit / stop price (not this order's price).
+    const after = ((pos?.qty ?? 0) + o.qty) * px + pendingBuyNotional(state, o.symbol);
     if (after > state.limits.maxPositionNotional)
-      return `Position would reach ${after.toFixed(2)}, above limit ${state.limits.maxPositionNotional}.`;
+      return `Position would reach ${after.toFixed(2)} incl. open buy orders, above limit ${state.limits.maxPositionNotional}.`;
     const reserved = reservedCash(state);
     if (notional * (1 + state.feeBps / 10_000) > state.cash - reserved) return "Insufficient paper cash.";
   } else {
@@ -152,6 +151,26 @@ export function preTradeCheck(state: PaperState, o: NewOrder, refPrice: number |
     if (today <= -state.limits.maxDailyLoss) return "Daily loss limit reached — new buys paused until next day. You can still close positions.";
   }
   return null;
+}
+
+/** Open buy orders that could still add to a position (all symbols, or one). */
+function openBuys(state: PaperState, symbol?: string): PaperOrder[] {
+  return state.orders.filter((x) => x.status === "open" && x.side === "buy" && (symbol === undefined || x.symbol === symbol));
+}
+
+/** Notional of resting buy orders, valued at their own limit / stop price. */
+export function pendingBuyNotional(state: PaperState, symbol?: string): number {
+  return openBuys(state, symbol).reduce((a, x) => a + x.qty * (x.limitPrice ?? x.stopPrice ?? 0), 0);
+}
+
+/**
+ * Committed exposure: held positions at their marks (average cost when no mark is given)
+ * plus every resting buy order, which would add exposure if it filled.
+ */
+export function committedExposure(state: PaperState, marks: Record<string, number | undefined> = {}): number {
+  let held = 0;
+  for (const p of Object.values(state.positions)) if (p.qty > 0) held += p.qty * (marks[p.symbol] ?? p.avgPrice);
+  return held + pendingBuyNotional(state);
 }
 
 function reservedCash(state: PaperState): number {
@@ -268,6 +287,10 @@ export interface Valuation {
   unrealizedPnl: number;
   realizedPnl: number;
   grossExposure: number;
+  /** Notional of resting buy orders (would add exposure if they fill). */
+  openBuyNotional: number;
+  /** grossExposure + openBuyNotional. */
+  committedExposure: number;
   /** Symbols held without a fresh price (valued at average cost). */
   unpriced: string[];
 }
@@ -293,6 +316,8 @@ export function valuePortfolio(state: PaperState, prices: Record<string, LivePri
     unrealizedPnl: unrealized,
     realizedPnl: realized,
     grossExposure: positionsValue,
+    openBuyNotional: pendingBuyNotional(state),
+    committedExposure: positionsValue + pendingBuyNotional(state),
     unpriced,
   };
 }
