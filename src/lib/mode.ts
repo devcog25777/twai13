@@ -21,12 +21,11 @@ interface LinkStatus {
 }
 
 /**
- * Which broker the LIVE badge names: Angel One first (its live path has the audit log,
- * kill switch and risk limits), then Kite. Null unless a session is active AND the
- * server has live orders switched on for that broker.
+ * Which broker the LIVE badge names. Only Angel One: its live path is the one with order
+ * confirmation, server-side risk limits, the kill switch and the audit log. Null unless a
+ * session is active AND the server has live orders switched on. Kite live is not available.
  */
-export function liveBroker(status: { angel?: LinkStatus; kite?: LinkStatus } | null | undefined): "angel" | "kite" | null {
+export function liveBroker(status: { angel?: LinkStatus; kite?: LinkStatus } | null | undefined): "angel" | null {
   if (status?.angel?.connected && status.angel.liveOrdersEnabled) return "angel";
-  if (status?.kite?.connected && status.kite.liveOrdersEnabled) return "kite";
   return null;
 }

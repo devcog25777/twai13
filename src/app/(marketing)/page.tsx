@@ -20,8 +20,8 @@ export default function Home() {
             Calm, precise algo trading for Indian and crypto markets.
           </h1>
           <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-fg-secondary sm:text-[17px]">
-            Research on real market data, backtest a strategy, paper-trade crypto at live prices, then go live through your
-            own Angel One account. Every step shows its real state, and what to do next.
+            Research on real market data, backtest a strategy, paper-trade crypto at live prices. Live trading
+            through your own Angel One account is not available yet. Every step shows its real state, and what to do next.
           </p>
           <CtaRow className="mt-8" />
         </Container>
@@ -41,7 +41,7 @@ export default function Home() {
         </Container>
       </section>
 
-      <Section id="stages" eyebrow="How it works" title="Three stages." intro="Move from an idea to a live order at your own pace. Each stage stands on its own.">
+      <Section id="stages" eyebrow="How it works" title="Three stages." intro="Move from an idea to a paper order at your own pace. Each stage stands on its own; Live is not available yet.">
         <RuledList items={STAGES.map((s) => ({ name: s.name, body: s.body, href: s.href }))} numbered />
       </Section>
 

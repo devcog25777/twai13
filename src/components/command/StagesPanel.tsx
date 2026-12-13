@@ -21,12 +21,12 @@ export function StagesPanel() {
   const live: Row = !status
     ? { n: "03", name: "Live", detail: "Checking broker connection…", href: "/app/settings#broker", badge: { label: "Checking", tone: "neutral" } }
     : !india?.configured
-      ? { n: "03", name: "Live", detail: "No broker connected: add Angel One SmartAPI keys on the server", href: "/app/settings#broker", badge: { label: "Set up", tone: "neutral" } }
-      : !india.connected
-        ? { n: "03", name: "Live", detail: `${broker} not connected: log in (session ends daily)`, href: india.provider === "kite" ? "/app/settings#broker" : "/app/settings#angel-login", badge: { label: "Log in", tone: "warn" } }
-        : india.liveOrdersEnabled
-          ? { n: "03", name: "Live", detail: `${broker} session active · live orders enabled on the server`, href: "/app/settings#broker", badge: { label: "Live", tone: "bear" } }
-          : { n: "03", name: "Live", detail: `${broker} session active · live orders are switched off on the server`, href: "/app/settings#broker", badge: { label: "Orders off", tone: "info" } };
+      ? { n: "03", name: "Live", detail: "Not available yet: needs Angel One SmartAPI keys, the live flag and the audit database on the server", href: "/app/live", badge: { label: "Not available yet", tone: "neutral" } }
+      : !india.liveOrdersEnabled
+        ? { n: "03", name: "Live", detail: "Not available yet: live orders are switched off on the server", href: "/app/live", badge: { label: "Not available yet", tone: "neutral" } }
+        : !india.connected
+          ? { n: "03", name: "Live", detail: `${broker} not connected: log in (session ends daily)`, href: "/app/settings#angel-login", badge: { label: "Log in", tone: "warn" } }
+          : { n: "03", name: "Live", detail: `${broker} session active · live orders enabled on the server`, href: "/app/live", badge: { label: "Live", tone: "bear" } };
 
   const rows: Row[] = [
     { n: "01", name: "Research", detail: "Backtests and quant tools on real candles", href: "/app/research", badge: { label: "Ready", tone: "neutral" } },

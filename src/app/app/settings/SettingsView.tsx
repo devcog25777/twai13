@@ -14,7 +14,7 @@ const ENV = [
   { name: "ANGEL_API_KEY", desc: "Angel One SmartAPI app key (NSE, BSE, MCX). Free; market data included.", key: "angel" },
   { name: "KITE_API_KEY", desc: "Kite Connect app key (NSE, BSE, MCX).", key: "kite" },
   { name: "KITE_API_SECRET", desc: "Kite Connect app secret. Server only.", key: "kite" },
-  { name: "KITE_ENABLE_LIVE_ORDERS", desc: "Must be exactly \"true\" to allow live order placement.", key: "live" },
+  { name: "KITE_ENABLE_LIVE_ORDERS", desc: "Ignored for now: Kite live orders are not available yet. Angel One live needs ANGEL_ENABLE_LIVE_ORDERS=true plus DATABASE_URL.", key: "live" },
   { name: "GEMINI_API_KEY", desc: "Optional. Plain-language backtest explanations.", key: "gemini" },
   { name: "GEMINI_MODEL", desc: "Optional. Defaults to gemini-2.5-flash.", key: null },
   { name: "SESSION_SECRET", desc: "Encrypts the broker session cookie. Required for Angel One (Kite falls back to its secret).", key: null },
@@ -105,7 +105,7 @@ export function SettingsView() {
                     <StatusDot state="degraded" label="Sign-in required" />
                   )}
                 </div>
-                {ang?.configured ? <p className="mt-1 text-[12px] text-fg-muted">Market data, candles and holdings. Live orders: not enabled for Angel One in this build.</p> : null}
+                {ang?.configured ? <p className="mt-1 text-[12px] text-fg-muted">Market data, candles and holdings. Live orders: see Live Trading (not available until the server switches them on).</p> : null}
               </div>
               <div className="flex flex-wrap gap-2">
                 {ang?.connected ? (
@@ -135,7 +135,7 @@ export function SettingsView() {
                 )}
               </div>
               {kite?.configured ? (
-                <p className="mt-1 text-[12px] text-fg-muted">Live orders: {kite.liveOrdersEnabled ? <strong className="text-caution">enabled on server</strong> : "disabled (KITE_ENABLE_LIVE_ORDERS ≠ true)"}</p>
+                <p className="mt-1 text-[12px] text-fg-muted">Live orders through Kite: not available yet (no confirmation, risk limits, kill switch or audit log on this path). Use Angel One for live.</p>
               ) : null}
             </div>
             <div className="flex flex-wrap gap-2">

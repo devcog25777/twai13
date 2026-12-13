@@ -3,6 +3,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/components/ui/cn";
 import { Icon } from "@/components/ui/Icon";
+import { useEffect } from "react";
+import { LIVE_NOT_AVAILABLE, liveAvailable, useLive } from "@/lib/store/live";
 import { LogoMark, Wordmark } from "./Logo";
 import { NAV, isActive } from "./nav";
 
@@ -11,6 +13,12 @@ const GROUPS = ["Command", "Trade", "Analyse", "Operate"] as const;
 /** Icon rail on tablet (md), full sidebar on laptop+ (lg). Hidden on mobile. */
 export function Sidebar() {
   const pathname = usePathname();
+  const liveState = useLive((s) => s.state);
+  const refreshLive = useLive((s) => s.refresh);
+  useEffect(() => {
+    if (!useLive.getState().state) void refreshLive();
+  }, [refreshLive]);
+  const liveOn = liveAvailable(liveState);
   return (
     <aside className="sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-bg md:flex md:w-[72px] lg:w-sidebar">
       <div className="flex h-topbar items-center gap-2.5 border-b border-line px-5 md:justify-center md:px-0 lg:justify-start lg:px-5">
@@ -42,6 +50,9 @@ export function Sidebar() {
                       ) : null}
                       <Icon name={n.icon} size={17} className={active ? "text-fg" : "text-fg-muted group-hover:text-fg-secondary"} />
                       <span className="md:sr-only lg:not-sr-only">{n.label}</span>
+                      {n.href === "/app/live" && !liveOn ? (
+                        <span className="ml-auto hidden font-mono text-[10px] uppercase tracking-[0.08em] text-fg-muted lg:inline">{LIVE_NOT_AVAILABLE}</span>
+                      ) : null}
                     </Link>
                   </li>
                 );
@@ -52,7 +63,8 @@ export function Sidebar() {
       </nav>
       <div className="hidden border-t border-line p-4 lg:block">
         <p className="text-[11px] leading-relaxed text-fg-muted">
-          Research and paper trading on real data. Live through your own Angel One account.
+          Research and paper trading on real data.{" "}
+          {liveOn ? "Live is switched on for your own Angel One account." : "Live trading: not available yet on this server."}
         </p>
       </div>
     </aside>

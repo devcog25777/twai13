@@ -42,7 +42,7 @@ Crypto (Binance) and FX (ECB) work with **no keys**.
 India markets (NSE, BSE, MCX) come from your own broker API, whichever is connected:
 
 - **Angel One SmartAPI (free, includes market data):** create an app at smartapi.angelbroking.com, enable TOTP, set `ANGEL_API_KEY` and `SESSION_SECRET`, then sign in daily in Settings with client ID, MPIN and TOTP. Quotes poll every 5 s (SmartAPI allows 1 quote request/s, 50 symbols each); candles and holdings included. Instruments resolve from Angel's public instrument master, including MCX front-month futures.
-- **Zerodha Kite Connect (₹500/month for data):** set its redirect URL to `<origin>/api/broker/kite/callback`. Live order placement stays **off** unless `KITE_ENABLE_LIVE_ORDERS=true`.
+- **Zerodha Kite Connect (₹500/month for data):** set its redirect URL to `<origin>/api/broker/kite/callback`. Live order placement through Kite is **not available yet**: that path has no confirmation, risk limits, kill switch or audit log, so it is hard-wired off (`KITE_LIVE_SAFEGUARDS_WIRED = false`) and `KITE_ENABLE_LIVE_ORDERS` alone cannot turn it on.
 
 A connected broker takes priority; with both connected, Angel One feeds the India boards.
 
@@ -91,7 +91,7 @@ CI (`.github/workflows/ci.yml`) runs typecheck, lint, unit tests, build and the 
 
 ## Going live (Angel One)
 
-Live trading is built and fails closed: until every step below is done, `/app/live` shows the next step and every order route answers `403 live_disabled`.
+Live trading is built and fails closed: it is **off by default** (`ANGEL_ENABLE_LIVE_ORDERS` must be exactly `true`). Until every step below is done and the audit database answers, the app labels Live "Not available yet" (nav, Command Centre, `/app/live`), public pages say "not available yet", and every order route answers `403 live_disabled`.
 
 1. **Angel One SmartAPI app.** At [smartapi.angelbroking.com](https://smartapi.angelbroking.com/) create an app for your client ID and enable TOTP on the account. Copy the API key into `ANGEL_API_KEY`.
 2. **Static IP (SEBI).** Under SEBI's retail algo framework, Angel One validates the source IP of place, modify and cancel requests against the static IP registered on your SmartAPI app ("the API request will be processed successfully only if the source IP matches", SmartAPI Orders docs). Serverless hosts change IPs: run on a VM or host with a fixed egress IP (or a static-IP proxy), register that IP on the app, and set `ANGEL_STATIC_IP` to it. Confirm the current SEBI and Angel One requirements (order-rate thresholds, algo registration) before trading.

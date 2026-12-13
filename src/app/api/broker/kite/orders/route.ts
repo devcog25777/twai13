@@ -15,11 +15,15 @@ export async function GET() {
   }
 }
 
-/** Live order placement. Disabled unless KITE_ENABLE_LIVE_ORDERS=true on the server. */
+/**
+ * Live order placement through Kite: not available yet. Refused before reading the session,
+ * because this path lacks order confirmation, risk limits, a kill switch and an audit log.
+ * Live orders go through the Angel One routes under /api/broker/angel/orders instead.
+ */
 export async function POST(req: NextRequest) {
+  if (!kite.liveOrdersEnabled()) return jsonError("Live orders through Kite are not available yet.", 403, "live_disabled");
   const auth = await requireKite();
   if ("response" in auth) return auth.response;
-  if (!kite.liveOrdersEnabled()) return jsonError("Live orders are disabled on this server.", 403, "live_disabled");
   let body: Partial<OrderRequest>;
   try {
     body = (await req.json()) as Partial<OrderRequest>;

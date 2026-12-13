@@ -5,7 +5,13 @@
 import { AGENT_META, type AgentId } from "@/lib/agents";
 import { DEFAULT_LIMITS, STALE_PRICE_MS } from "@/lib/paper/engine";
 
-export const LIVE_LINE = "Live via Angel One, with order confirmation, server-side risk limits, a kill switch and an audit log.";
+/**
+ * Live is OFF by default (ANGEL_ENABLE_LIVE_ORDERS) and public pages can't see a deployment's
+ * runtime state, so they always call it "not available yet" and describe the safeguards it
+ * requires instead of presenting it as available.
+ */
+export const LIVE_LINE =
+  "Not available yet. Live orders through your own Angel One account stay switched off until the server owner turns them on. When they are on, every order needs a two-step confirmation and passes server-side risk limits, a kill switch and an audit log.";
 
 export const STAGES = [
   {
@@ -22,9 +28,9 @@ export const STAGES = [
   },
   {
     n: "03",
-    name: "Live",
-    body: `${LIVE_LINE} Orders go to your own broker account; broker secrets stay on the server.`,
-    href: "/app/settings",
+    name: "Live (not available yet)",
+    body: `${LIVE_LINE} Broker secrets stay on the server.`,
+    href: "/app/live",
   },
 ] as const;
 

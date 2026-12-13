@@ -9,7 +9,7 @@ export function SiteFooter() {
         <div>
           <Wordmark />
           <p className="mt-2 max-w-xs text-[13px] leading-relaxed text-fg-muted">
-            Research, backtesting and paper trading on real market data. Live through your own broker account.
+            Research, backtesting and paper trading on real market data. Live trading: not available yet.
           </p>
         </div>
         <nav aria-label="Footer">

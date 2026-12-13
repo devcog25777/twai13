@@ -142,7 +142,8 @@ describe("live config", () => {
 describe("mode badge broker", () => {
   it("names Angel One only when connected and live is enabled", () => {
     expect(liveBroker({ angel: { connected: true, liveOrdersEnabled: true }, kite: { connected: true, liveOrdersEnabled: true } })).toBe("angel");
-    expect(liveBroker({ angel: { connected: true, liveOrdersEnabled: false }, kite: { connected: true, liveOrdersEnabled: true } })).toBe("kite");
+    // Kite has no confirmation / risk limits / kill switch / audit log: never LIVE.
+    expect(liveBroker({ angel: { connected: true, liveOrdersEnabled: false }, kite: { connected: true, liveOrdersEnabled: true } })).toBeNull();
     expect(liveBroker({ angel: { connected: false, liveOrdersEnabled: true } })).toBeNull();
     expect(liveBroker(null)).toBeNull();
   });

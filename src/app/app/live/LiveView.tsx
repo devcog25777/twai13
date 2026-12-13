@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui";
 import { LiveOrderBook, LivePositions } from "@/components/live/LiveBook";
 import { LiveOrderTicket } from "@/components/live/LiveOrderTicket";
 import { formatRupees } from "@/lib/format";
-import { liveBlocker, useLive } from "@/lib/store/live";
+import { LIVE_NOT_AVAILABLE, liveAvailable, liveBlocker, useLive } from "@/lib/store/live";
 
 /** Live trading through Angel One: ticket, order book, positions and kill-switch status. */
 export function LiveView() {
@@ -18,6 +18,7 @@ export function LiveView() {
   const blocker = liveBlocker(live);
   const canRead = blocker === null || blocker.kind === "kill_switch";
   const ks = live?.killSwitch;
+  const available = liveAvailable(live);
 
   return (
     <div className="mx-auto flex max-w-[1600px] flex-col gap-5">
@@ -26,10 +27,13 @@ export function LiveView() {
           <p className="eyebrow">Trade · NSE / BSE</p>
           <h1 className="mt-1 text-2xl font-semibold">Live Trading</h1>
           <p className="mt-1 max-w-2xl text-sm text-fg-secondary">
-            Real orders in your own Angel One account, checked against server-side limits, confirmed in two steps and recorded in an audit log. Not investment advice; trading carries risk of loss.
+            {available
+              ? "Real orders in your own Angel One account, checked against server-side limits, confirmed in two steps and recorded in an audit log."
+              : "Not available yet. Live orders stay off until the server owner switches them on and the kill switch and audit log database answer. Every live order will need a two-step confirmation and pass server-side risk limits. Use Paper Trading meanwhile."}{" "}
+            Not investment advice; trading carries risk of loss.
           </p>
         </div>
-        <Badge tone="bear" className="text-[11px]">Live · real money</Badge>
+        {available ? <Badge tone="bear" className="text-[11px]">Live · real money</Badge> : <Badge tone="neutral" className="text-[11px]">{LIVE_NOT_AVAILABLE}</Badge>}
       </header>
 
       <section aria-label="Live status" className="panel">

@@ -6,11 +6,13 @@ import { IconButton } from "@/components/ui/Button";
 import { cn } from "@/components/ui/cn";
 import { Icon } from "@/components/ui/Icon";
 import { LogoMark, Wordmark } from "./Logo";
+import { LIVE_NOT_AVAILABLE, liveAvailable, useLive } from "@/lib/store/live";
 import { MOBILE_PRIMARY, NAV, isActive } from "./nav";
 
 /** Bottom tab bar + "More" drawer for phones. */
 export function MobileNav() {
   const pathname = usePathname();
+  const liveOn = useLive((s) => liveAvailable(s.state));
   const [open, setOpen] = useState(false);
   const drawer = useRef<HTMLDivElement>(null);
   const moreBtn = useRef<HTMLButtonElement>(null);
@@ -122,6 +124,9 @@ export function MobileNav() {
                     >
                       <Icon name={n.icon} size={18} className={active ? "text-accent-text" : undefined} />
                       {n.label}
+                      {n.href === "/app/live" && !liveOn ? (
+                        <span className="ml-auto font-mono text-[10px] uppercase tracking-[0.08em] text-fg-muted">{LIVE_NOT_AVAILABLE}</span>
+                      ) : null}
                     </Link>
                   </li>
                 );

@@ -20,12 +20,15 @@ export async function GET() {
     try {
       killSwitch = await postgresStore.getKillSwitch();
     } catch (e) {
-      dbError = `Database unreachable: ${(e as Error).message.slice(0, 120)}`;
+      console.error(`[live/state] kill switch read failed: ${(e as Error)?.name ?? "Error"}`);
+      dbError = "Database unreachable: the kill switch and audit log can't be read, so live orders stay blocked.";
     }
   }
   return NextResponse.json(
     {
       enabled: cfg.enabled,
+      // Live is available only when the flag is on AND the kill switch / audit DB answers.
+      available: cfg.enabled && killSwitch !== null && dbError === null,
       missing: cfg.missing,
       message: cfg.enabled ? null : liveDisabledMessage(cfg),
       angel: {

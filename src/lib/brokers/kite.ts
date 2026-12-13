@@ -2,10 +2,17 @@ import "server-only";
 /**
  * Zerodha Kite Connect v3 adapter (server-side only).
  * Docs: https://kite.trade/docs/connect/v3/
- * Credentials come from env: KITE_API_KEY, KITE_API_SECRET. Live order placement
- * additionally requires KITE_ENABLE_LIVE_ORDERS=true.
+ * Credentials come from env: KITE_API_KEY, KITE_API_SECRET.
+ *
+ * Live order placement through Kite is NOT available: this path has no order confirmation,
+ * server-side risk limits, kill switch or audit log (only the Angel One path in src/lib/live
+ * has them). placeOrder stays for a future port, but liveOrdersEnabled() is hard-wired off
+ * until those four safeguards wrap it; KITE_ENABLE_LIVE_ORDERS alone cannot turn it on.
  */
 import { createHash } from "node:crypto";
+
+/** Flip only once Kite orders go through confirmation, risk limits, kill switch and audit log. */
+export const KITE_LIVE_SAFEGUARDS_WIRED = false;
 import type { Candle } from "@/lib/market/types";
 import {
   BrokerError,
@@ -113,7 +120,7 @@ export class KiteAdapter implements BrokerAdapter {
   }
 
   liveOrdersEnabled(): boolean {
-    return process.env.KITE_ENABLE_LIVE_ORDERS === "true";
+    return KITE_LIVE_SAFEGUARDS_WIRED && process.env.KITE_ENABLE_LIVE_ORDERS === "true";
   }
 
   /** Public api_key (not a secret; it appears in Kite's own login URL). */

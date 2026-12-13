@@ -5,6 +5,8 @@ import type { KillSwitchState } from "@/lib/live/store";
 
 export interface LiveState {
   enabled: boolean;
+  /** Server flag on and the kill switch / audit database reachable. */
+  available?: boolean;
   missing: string[];
   message: string | null;
   angel: { configured: boolean; connected: boolean; clientCode: string | null; userName: string | null; allowed: boolean | null };
@@ -51,6 +53,17 @@ export async function liveFetch<T>(url: string, init?: { method?: "GET" | "POST"
   if (!res.ok) throw new LiveApiError(body.error?.message ?? `HTTP ${res.status}`, body.error?.code ?? `http_${res.status}`, res.status, body.risk ?? null);
   return body;
 }
+
+/**
+ * True only when the server says live trading is switched on and its safeguards answer
+ * (order confirmation and risk limits are code; kill switch and audit log need the DB).
+ * Anything else, including "still checking", reads as not available yet.
+ */
+export function liveAvailable(s: LiveState | null): boolean {
+  return Boolean(s && s.enabled && (s.available ?? (s.killSwitch !== null && !s.dbError)));
+}
+
+export const LIVE_NOT_AVAILABLE = "Not available yet";
 
 /** Which next step stands between the user and a live order, if any. */
 export type LiveBlocker =
