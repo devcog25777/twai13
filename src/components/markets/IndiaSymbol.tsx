@@ -17,7 +17,7 @@ function Inner({ venue, symbol }: { venue: "nse" | "bse" | "mcx"; symbol: string
   const connected = useBroker((s) => Boolean(s.status?.india.connected));
   const provider = useBroker((s) => s.status?.india.provider ?? "kite");
   const instruments = useMemo(() => [inst], [inst]);
-  const { state, tickAt } = useKiteQuotes(instruments, connected, 3000);
+  const { state } = useKiteQuotes(instruments, connected, 3000);
   const meta = useKiteInstruments(exchange, { symbols: [symbol] }, connected);
   const token = meta.kind === "ok" ? meta.instruments[0]?.token : undefined;
   const tick = meta.kind === "ok" ? meta.instruments[0]?.tickSize : undefined;
@@ -44,7 +44,7 @@ function Inner({ venue, symbol }: { venue: "nse" | "bse" | "mcx"; symbol: string
         </div>
         <div className="flex flex-col items-end">
           {q ? <PriceCell value={q.lastPrice} reference={q.close} size="xl" /> : <span className="num text-2xl text-fg-muted">—</span>}
-          <AsOf ts={tickAt ?? (state.kind === "ok" ? state.fetchedAt : null)} staleAfterMs={15_000} />
+          <AsOf ts={state.kind === "ok" ? state.fetchedAt : null} staleAfterMs={15_000} />
         </div>
       </div>
       {state.kind === "error" ? <StateView state="error" description={state.message} /> : null}

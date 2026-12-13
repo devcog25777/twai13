@@ -11,7 +11,7 @@ import { PROVIDER_LOGIN_HREF, useBroker } from "@/lib/store/broker";
 function QuoteTable({ instruments, caption, venue }: { instruments: string[]; caption: string; venue: "nse" | "bse" | "mcx" }) {
   const connected = useBroker((s) => Boolean(s.status?.india.connected));
   const provider = useBroker((s) => s.status?.india.provider ?? "kite");
-  const { state, tickAt } = useKiteQuotes(instruments, connected);
+  const { state } = useKiteQuotes(instruments, connected);
   const rows = useMemo(() => (state.kind === "ok" ? instruments.map((i) => state.quotes[i]).filter((q): q is BrokerQuote => Boolean(q)) : []), [state, instruments]);
   const cols: Column<BrokerQuote>[] = [
     {
@@ -45,7 +45,7 @@ function QuoteTable({ instruments, caption, venue }: { instruments: string[]; ca
   return (
     <div>
       <div className="flex justify-end px-3 py-1.5">
-        <AsOf ts={tickAt ?? state.fetchedAt} staleAfterMs={15_000} />
+        <AsOf ts={state.fetchedAt} staleAfterMs={15_000} />
       </div>
       <Table columns={cols} rows={rows} rowKey={(q) => q.instrument} caption={caption} empty="Broker returned no quotes for these instruments." />
     </div>

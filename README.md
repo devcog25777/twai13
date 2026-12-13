@@ -34,7 +34,7 @@ Every agent's status is **derived from real subsystem health** (feed messages, c
 | `/system` | Feed health, latency, reconnects, recovery | System AI | Health store |
 | `/settings` | Theme, broker connection, preferences | — | `/api/status` |
 
-Server APIs (`src/app/api`): `broker/angel/{login,logout,quote,historical,instruments,portfolio}`, `broker/kite/{login,callback,logout,quote,historical,instruments,portfolio,orders,ticker-auth}`, `explain` (optional Gemini plain-language backtest explanation), `status` (booleans only, never key material).
+Server APIs (`src/app/api`): `broker/angel/{login,logout,quote,historical,instruments,portfolio}`, `broker/kite/{login,callback,logout,quote,historical,instruments,portfolio,orders}`, `explain` (optional Gemini plain-language backtest explanation), `status` (booleans only, never key material).
 
 ## Getting started
 
@@ -83,11 +83,15 @@ CI (`.github/workflows/ci.yml`) runs typecheck, lint, unit tests, build and the 
 - A feed is only shown as *live* when its socket is actually delivering messages; otherwise it shows *connecting*, *stale*, or *disconnected*.
 - Paper fills use the last real price; they are labelled as paper everywhere.
 
+## Security
+
+- Broker tokens (Kite `access_token`, Angel One `jwtToken`) are kept only in an AES-256-GCM encrypted cookie (`httpOnly`, `Secure`, `SameSite=Strict`, `Path=/api`) and in server memory while a request runs. No JSON response, Zustand store or localStorage entry ever holds them, and Angel One's `feedToken` / `refreshToken` are discarded. `SESSION_SECRET` (32+ random chars) is the encryption key.
+
 ## Limitations
 
 - `api.binance.com` returns HTTP 451 from some regions (including US-hosted servers); the app falls back to `data-api.binance.vision` automatically.
 - Live India data needs your own Angel One SmartAPI app (free) or Kite Connect subscription, plus a daily sign-in. Live order placement is implemented for Kite only and is off by default; Angel One is data, candles and holdings.
-- Angel One quotes refresh by REST polling (5 s); its WebSocket 2.0 stream is not wired in yet.
+- India quotes (Kite and Angel One) refresh by REST polling through our server (3–5 s). Kite's ticker WebSocket and Angel One's WebSocket 2.0 both authenticate with the broker token in the browser, so they are deliberately not used: broker tokens never leave the server (see Security).
 - Strategies, settings and the paper book persist in the browser (localStorage); there is no server database yet.
 - The Gemini explanation is optional and only appears when `GEMINI_API_KEY` is set.
 - The app uses server API routes, so it needs a Node host (Vercel, Render, a VM); GitHub Pages can only serve static files and cannot run it.
