@@ -9,10 +9,10 @@ export type DotState =
   | "not_configured";
 
 const COLOR: Record<DotState, string> = {
-  connected: "bg-gain", open: "bg-gain", ok: "bg-gain",
+  connected: "bg-bull", open: "bg-bull", ok: "bg-bull",
   processing: "bg-info", connecting: "bg-info", "pre-open": "bg-info",
-  degraded: "bg-caution", "post-close": "bg-caution", warning: "bg-caution",
-  error: "bg-loss", disconnected: "bg-loss",
+  degraded: "bg-warn", "post-close": "bg-warn", warning: "bg-warn",
+  error: "bg-bear", disconnected: "bg-bear",
   idle: "bg-neutral", closed: "bg-neutral", holiday: "bg-neutral", weekend: "bg-neutral",
   not_configured: "bg-transparent border border-neutral",
 };
@@ -22,15 +22,15 @@ export const STATE_LABEL: Record<DotState, string> = {
   processing: "Processing", connecting: "Connecting", "pre-open": "Pre-open",
   degraded: "Degraded", "post-close": "Post-close", warning: "Warning",
   error: "Error", disconnected: "Disconnected",
-  idle: "Waiting", closed: "Closed", holiday: "Holiday", weekend: "Closed",
+  idle: "Idle", closed: "Closed", holiday: "Holiday", weekend: "Closed",
   not_configured: "Not configured",
 };
 
 const TEXT: Record<DotState, string> = {
-  connected: "text-gain", open: "text-gain", ok: "text-gain",
+  connected: "text-bull", open: "text-bull", ok: "text-bull",
   processing: "text-info", connecting: "text-info", "pre-open": "text-info",
-  degraded: "text-caution", "post-close": "text-caution", warning: "text-caution",
-  error: "text-loss", disconnected: "text-loss",
+  degraded: "text-warn", "post-close": "text-warn", warning: "text-warn",
+  error: "text-bear", disconnected: "text-bear",
   idle: "text-fg-secondary", closed: "text-fg-secondary", holiday: "text-fg-secondary", weekend: "text-fg-secondary",
   not_configured: "text-fg-secondary",
 };
@@ -52,6 +52,9 @@ export function StatusDot({
   return (
     <span className={cn("inline-flex items-center gap-1.5", className)}>
       <span className="relative inline-flex h-2 w-2 shrink-0" aria-hidden>
+        {(state === "connected" || state === "open") && (
+          <span className={cn("absolute inset-0 rounded-full opacity-40 blur-[3px]", COLOR[state])} />
+        )}
         <span className={cn("relative inline-block h-2 w-2 rounded-full", COLOR[state], live && "animate-pulse-dot")} />
       </span>
       {showLabel ? (

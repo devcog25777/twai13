@@ -1,6 +1,5 @@
 /**
- * The "agents" (shown to users as monitors) are TradingWave's subsystems.
- * Monitors watch TradingWave's systems. They don't place trades. Their status is DERIVED from real
+ * The "agents" are TradingWave's subsystems. Their status is DERIVED from real
  * subsystem health — feed messages, configured credentials, running jobs,
  * paper-book state. There is no simulated activity: if nothing is happening,
  * an agent says idle.
@@ -50,14 +49,14 @@ export interface AgentInputs {
 }
 
 export const AGENT_META: Record<AgentId, { name: string; role: string; href: string }> = {
-  market: { name: "Market Data monitor", role: "Live price feeds", href: "/app/markets" },
-  strategy: { name: "Strategy monitor", role: "Saved strategies", href: "/app/strategies" },
-  backtest: { name: "Backtest monitor", role: "Historical simulation", href: "/app/backtest" },
-  execution: { name: "Execution monitor", role: "Broker connectivity", href: "/app/settings" },
-  risk: { name: "Risk monitor", role: "Paper risk limits", href: "/app/risk" },
-  research: { name: "Research monitor", role: "Quant tools", href: "/app/research" },
-  portfolio: { name: "Portfolio monitor", role: "Paper positions", href: "/app/portfolio" },
-  system: { name: "System monitor", role: "Uptime & recovery", href: "/app/system" },
+  market: { name: "Market Data AI", role: "Live global feeds", href: "/markets" },
+  strategy: { name: "Strategy AI", role: "Strategy creation", href: "/strategies" },
+  backtest: { name: "Backtesting AI", role: "Historical simulation", href: "/backtest" },
+  execution: { name: "Execution AI", role: "Broker connectivity", href: "/settings" },
+  risk: { name: "Risk AI", role: "Risk surveillance", href: "/risk" },
+  research: { name: "Research AI", role: "Quant research", href: "/research" },
+  portfolio: { name: "Portfolio AI", role: "Portfolio intelligence", href: "/portfolio" },
+  system: { name: "System AI", role: "Uptime & recovery", href: "/system" },
 };
 
 export const FEED_STALE_MS = 10_000;
@@ -77,7 +76,7 @@ export function deriveMarketData(i: AgentInputs): AgentStatus {
   if (age !== null && age <= FEED_STALE_MS)
     return agent("market", "connected", `${i.activeStreams} live stream${i.activeStreams === 1 ? "" : "s"} · last msg ${formatAge(age)} ago${lag}`);
   if (age !== null) return agent("market", "degraded", `Stream quiet for ${formatAge(age)}`);
-  return agent("market", "idle", "Price feed idle: open Markets to start live streams");
+  return agent("market", "idle", "No streams requested yet");
 }
 
 export function deriveSystem(i: AgentInputs): AgentStatus {
@@ -102,9 +101,9 @@ export function deriveSystem(i: AgentInputs): AgentStatus {
 
 export function deriveExecution(i: AgentInputs): AgentStatus {
   if (!i.broker) return agent("execution", "processing", "Checking broker configuration");
-  if (!i.broker.configured) return agent("execution", "not_configured", "No broker connected: add Angel One or Kite keys on the server. Paper trading works without one");
+  if (!i.broker.configured) return agent("execution", "not_configured", "No broker keys on server · paper trading only");
   const name = i.broker.provider === "angel" ? "Angel One" : "Kite";
-  if (!i.broker.connected) return agent("execution", "degraded", `${name} not connected: log in (session ends daily)`);
+  if (!i.broker.connected) return agent("execution", "degraded", `${name} keys set · daily login required`);
   return agent(
     "execution",
     "connected",
@@ -116,14 +115,14 @@ export function deriveRisk(i: AgentInputs): AgentStatus {
   const p = i.paper;
   if (p.killSwitch) return agent("risk", "degraded", "Kill switch engaged — paper orders blocked");
   if (p.dailyLossHit) return agent("risk", "degraded", "Daily loss limit reached");
-  if (p.positions === 0 && p.openOrders === 0) return agent("risk", "idle", "No paper exposure yet: limits apply from your first order");
+  if (p.positions === 0 && p.openOrders === 0) return agent("risk", "idle", "No paper exposure to monitor");
   if (p.unpriced > 0) return agent("risk", "degraded", `${p.unpriced} position(s) without a fresh price`);
   return agent("risk", "connected", `Watching ${p.positions} position(s), ${p.openOrders} open order(s)`);
 }
 
 export function derivePortfolio(i: AgentInputs): AgentStatus {
   const p = i.paper;
-  if (p.positions === 0) return agent("portfolio", "idle", "No positions yet: start paper trading");
+  if (p.positions === 0) return agent("portfolio", "idle", "No open positions");
   if (p.unpriced > 0) return agent("portfolio", "degraded", `${p.unpriced} position(s) marked at cost (no live price)`);
   return agent("portfolio", "connected", `Marking ${p.positions} position(s) to live prices`);
 }
@@ -142,7 +141,7 @@ export function deriveAgents(i: AgentInputs): AgentStatus[] {
     agent(
       "strategy",
       "idle",
-      i.strategies === 0 ? "No strategy yet: start from a template" : `${i.strategies} strateg${i.strategies === 1 ? "y" : "ies"} saved in this browser`,
+      i.strategies === 0 ? "No strategies saved yet" : `${i.strategies} strateg${i.strategies === 1 ? "y" : "ies"} saved in this browser`,
     ),
     jobAgent("backtest", i.backtest, "Ready · runs on real Binance candles", i.now),
     deriveExecution(i),
@@ -166,7 +165,7 @@ export function deriveCore(agents: AgentStatus[]): CoreStatus {
   const market = agents.find((a) => a.id === "market");
   const system = agents.find((a) => a.id === "system");
   let state: AgentState = "connected";
-  let headline = "Data connections healthy";
+  let headline = "Orchestrating live data, research and paper execution";
   if (market?.state === "error" || system?.state === "error") {
     state = "error";
     headline = "Market data unavailable — recovery in progress";
@@ -178,7 +177,7 @@ export function deriveCore(agents: AgentStatus[]): CoreStatus {
     headline = `${counts.degraded + counts.error} subsystem(s) need attention`;
   } else if (market?.state === "idle") {
     state = "idle";
-    headline = "Price feed idle: open Markets to start live streams";
+    headline = "Idle — no live streams requested";
   }
   return { state, headline, counts };
 }

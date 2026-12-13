@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 /** Kite redirects here with ?request_token=…&status=success after login. */
 export async function GET(req: NextRequest) {
-  const url = new URL("/app/settings", req.url);
+  const url = new URL("/settings", req.url);
   const status = req.nextUrl.searchParams.get("status");
   const requestToken = req.nextUrl.searchParams.get("request_token");
   if (!kite.isConfigured()) {

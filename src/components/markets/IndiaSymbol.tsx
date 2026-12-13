@@ -5,7 +5,6 @@ import { PriceChart } from "@/components/charts/PriceChart";
 import { Badge, Panel, PriceCell, StateView, ChangeCell, Tabs } from "@/components/ui";
 import { AsOf } from "@/components/common/AsOf";
 import { BrokerGate } from "@/components/common/BrokerGate";
-import { LiveOrderTicket } from "@/components/live/LiveOrderTicket";
 import { INDIA_INTERVALS, INTERVALS, intervalLabel, isIntraday, type Candle, type Interval } from "@/lib/market/types";
 import { fetchIndiaCandles } from "@/lib/data/india-history";
 import { formatCompact, formatINR } from "@/lib/format";
@@ -40,7 +39,7 @@ function Inner({ venue, symbol }: { venue: "nse" | "bse" | "mcx"; symbol: string
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Badge tone="neutral">{PROVIDER_LABEL[provider]}</Badge>
+          <Badge tone="lime">{PROVIDER_LABEL[provider]}</Badge>
           {tick ? <Badge tone="neutral">Tick {tick}</Badge> : null}
         </div>
         <div className="flex flex-col items-end">
@@ -101,9 +100,9 @@ function Inner({ venue, symbol }: { venue: "nse" | "bse" | "mcx"; symbol: string
               <tbody>
                 {q.depth.buy.map((b, i) => (
                   <tr key={i}>
-                    <td className="num px-3 py-1 text-gain">{formatINR(b.price)}</td>
+                    <td className="num px-3 py-1 text-bull">{formatINR(b.price)}</td>
                     <td className="num px-3 py-1 text-right">{b.quantity}</td>
-                    <td className="num px-3 py-1 text-loss">{formatINR(q.depth!.sell[i]?.price)}</td>
+                    <td className="num px-3 py-1 text-bear">{formatINR(q.depth!.sell[i]?.price)}</td>
                     <td className="num px-3 py-1 text-right">{q.depth!.sell[i]?.quantity ?? "—"}</td>
                   </tr>
                 ))}
@@ -124,22 +123,19 @@ export function IndiaSymbol({ venue, symbol }: { venue: "nse" | "bse" | "mcx"; s
     <div className="mx-auto flex max-w-[1600px] flex-col gap-4">
       <div>
         <nav aria-label="Breadcrumb" className="text-[12px] text-fg-muted">
-          <Link href={`/app/markets?tab=${tab}`} className="hover:text-fg">Markets</Link> / {venue.toUpperCase()}
+          <Link href={`/markets?tab=${tab}`} className="hover:text-fg">Markets</Link> / {venue.toUpperCase()}
         </nav>
         <h1 className="num mt-1 text-2xl font-semibold">
           {symbol} <span className="text-fg-muted">· {venue.toUpperCase()}</span>
         </h1>
       </div>
-      <div className={venue === "mcx" ? "" : "grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]"}>
-        <Panel padded={false}>
-          <BrokerGate what={`${venue.toUpperCase()} data for ${symbol}`}>
-            <div className="p-4">
-              <Inner venue={venue} symbol={symbol} />
-            </div>
-          </BrokerGate>
-        </Panel>
-        {venue === "mcx" ? null : <LiveOrderTicket exchange={venue === "bse" ? "BSE" : "NSE"} symbol={symbol.toUpperCase()} />}
-      </div>
+      <Panel padded={false}>
+        <BrokerGate what={`${venue.toUpperCase()} data for ${symbol}`}>
+          <div className="p-4">
+            <Inner venue={venue} symbol={symbol} />
+          </div>
+        </BrokerGate>
+      </Panel>
     </div>
   );
 }

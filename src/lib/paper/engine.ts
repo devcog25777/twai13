@@ -5,13 +5,10 @@
  *
  *  - MARKET orders fill immediately at the latest live trade price ± slippage,
  *    and are rejected when no live price is available or it is stale.
- *  - LIMIT buy fills when last price ≤ limit; LIMIT sell when ≥ limit. A limit that is already
- *    marketable on arrival fills at the live price (price improvement); a resting limit that
- *    is crossed later fills at its limit price.
+ *  - LIMIT buy fills when last price ≤ limit (at the limit price); LIMIT sell when ≥ limit.
  *  - STOP buy triggers when last ≥ stop; STOP sell when last ≤ stop; fills at last price ± slippage.
- *  - Pre-trade risk: kill switch, cash / holdings, max order notional, max position notional
- *    (including open buy orders), max daily loss. The daily loss limit only blocks buys:
- *    exits (sells that reduce a long) are always allowed.
+ *  - Pre-trade risk: kill switch, cash / holdings, max order notional, max position notional,
+ *    max daily loss.
  */
 
 export type Side = "buy" | "sell";
@@ -133,10 +130,7 @@ export function preTradeCheck(state: PaperState, o: NewOrder, refPrice: number |
     return `Order notional ${notional.toFixed(2)} exceeds limit ${state.limits.maxOrderNotional}.`;
   const pos = state.positions[o.symbol];
   if (o.side === "buy") {
-    const pendingBuyQty = state.orders
-      .filter((x) => x.status === "open" && x.side === "buy" && x.symbol === o.symbol)
-      .reduce((a, x) => a + x.qty, 0);
-    const after = ((pos?.qty ?? 0) + pendingBuyQty + o.qty) * px;
+    const after = ((pos?.qty ?? 0) + o.qty) * px;
     if (after > state.limits.maxPositionNotional)
       return `Position would reach ${after.toFixed(2)}, above limit ${state.limits.maxPositionNotional}.`;
     const reserved = reservedCash(state);
@@ -147,10 +141,8 @@ export function preTradeCheck(state: PaperState, o: NewOrder, refPrice: number |
       .reduce((a, x) => a + x.qty, 0);
     if (o.qty > (pos?.qty ?? 0) - reservedQty + 1e-12) return "Cannot sell more than held (spot, no shorting).";
   }
-  if (o.side === "buy") {
-    const today = state.dailyRealized[dayKey(now)] ?? 0;
-    if (today <= -state.limits.maxDailyLoss) return "Daily loss limit reached — new buys paused until next day. You can still close positions.";
-  }
+  const today = state.dailyRealized[dayKey(now)] ?? 0;
+  if (today <= -state.limits.maxDailyLoss) return "Daily loss limit reached — trading paused until next day.";
   return null;
 }
 
@@ -208,20 +200,10 @@ export function submitOrder(state: PaperState, o: NewOrder, live: LivePrice | nu
   let next: PaperState = { ...state, orders: [order, ...state.orders] };
   if (o.type === "market") {
     next = applyFill(next, order, slipped(fresh!, o.side, state.slippageBps), now);
-  } else if (o.type === "limit" && fresh !== null && isMarketableLimit(o, fresh)) {
-    // Marketable on arrival: take the live price, like a real exchange would.
-    const px = slipped(fresh, o.side, state.slippageBps);
-    // Never fill worse than the limit.
-    next = applyFill(next, order, o.side === "buy" ? Math.min(px, o.limitPrice!) : Math.max(px, o.limitPrice!), now);
   } else if (fresh !== null) {
     next = matchOnPrice(next, o.symbol, fresh, now);
   }
   return next;
-}
-
-export function isMarketableLimit(o: { side: Side; limitPrice?: number }, price: number): boolean {
-  if (o.limitPrice === undefined) return false;
-  return o.side === "buy" ? price <= o.limitPrice : price >= o.limitPrice;
 }
 
 /** Run resting orders for `symbol` against a new live trade price. */

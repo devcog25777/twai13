@@ -7,7 +7,7 @@ export function agentDot(s: AgentState): DotState {
 }
 
 export const AGENT_STATE_LABEL: Record<AgentState, string> = {
-  idle: "Waiting",
+  idle: "Idle",
   processing: "Processing",
   connected: "Connected",
   degraded: "Degraded",

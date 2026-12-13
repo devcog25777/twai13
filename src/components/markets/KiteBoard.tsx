@@ -20,7 +20,7 @@ function QuoteTable({ instruments, caption, venue }: { instruments: string[]; ca
       cell: (q) => {
         const sym = q.instrument.split(":")[1] ?? q.instrument;
         return (
-          <Link className="num font-semibold text-fg hover:text-accent-text" href={`/app/markets/${venue}-${encodeURIComponent(sym)}`}>
+          <Link className="num font-semibold text-fg hover:text-brand-aqua-text" href={`/markets/${venue}-${encodeURIComponent(sym)}`}>
             {sym}
           </Link>
         );

@@ -20,7 +20,7 @@ export function WatchlistPanel() {
       eyebrow="Crypto · Binance spot (live)"
       padded={false}
       actions={<AsOf ts={lastTs} />}
-      footer={<Link href="/app/markets?tab=crypto" className="text-accent-text hover:underline">Edit in Markets →</Link>}
+      footer={<Link href="/markets?tab=crypto" className="text-brand-aqua-text hover:underline">Edit in Markets →</Link>}
     >
       {!mounted ? (
         <div className="p-4"><Skeleton className="h-40 w-full" /></div>
@@ -33,7 +33,7 @@ export function WatchlistPanel() {
             const d = meta[sym]?.priceDecimals ?? 2;
             return (
               <li key={sym}>
-                <Link href={`/app/markets/crypto-${sym}`} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 px-4 py-2.5 hover:bg-surface-2">
+                <Link href={`/markets/crypto-${sym}`} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 px-4 py-2.5 hover:bg-surface-2">
                   <span className="min-w-0">
                     <span className="num block text-[13px] font-semibold text-fg">{sym.replace(/USDT$/, "")}<span className="text-fg-muted">/USDT</span></span>
                     <span className="num block text-[11px] text-fg-muted">Vol {t ? formatCompact(t.quoteVolume24h) : "—"}</span>
@@ -65,7 +65,7 @@ export function IndiaWatchPanel() {
           compact
           title="Broker not configured"
           description="Indian market data comes only from your own broker API (Angel One or Kite). No quotes are shown until it is connected."
-          action={<Link href="/app/settings#broker"><Button size="sm" variant="primary" icon="plug">Connect broker</Button></Link>}
+          action={<Link href="/settings#broker"><Button size="sm" variant="primary" icon="plug">Connect broker</Button></Link>}
         />
       ) : !k.connected ? (
         <StateView
@@ -73,10 +73,10 @@ export function IndiaWatchPanel() {
           compact
           title={`${label} sign-in required`}
           description={k.provider === "angel" ? "Angel One sessions end at midnight IST." : "Kite access tokens expire daily at 06:00 IST."}
-          action={<a href={k.provider ? PROVIDER_LOGIN_HREF[k.provider] : "/app/settings#broker"}><Button size="sm" variant="primary" icon="plug">{`Sign in to ${label}`}</Button></a>}
+          action={<a href={k.provider ? PROVIDER_LOGIN_HREF[k.provider] : "/settings#broker"}><Button size="sm" variant="primary" icon="plug">{`Sign in to ${label}`}</Button></a>}
         />
       ) : (
-        <StateView state="empty" compact title={`${label} · ${k.userName ?? "connected"}`} description="Open Markets for live NSE, BSE and MCX quotes." action={<Link href="/app/markets?tab=india"><Button size="sm">Open India markets</Button></Link>} />
+        <StateView state="empty" compact title={`${label} · ${k.userName ?? "connected"}`} description="Open Markets for live NSE, BSE and MCX quotes." action={<Link href="/markets?tab=india"><Button size="sm">Open India markets</Button></Link>} />
       )}
     </Panel>
   );

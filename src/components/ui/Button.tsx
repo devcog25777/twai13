@@ -6,28 +6,17 @@ type Variant = "primary" | "secondary" | "ghost" | "danger" | "outline";
 type Size = "sm" | "md" | "lg";
 
 const VARIANT: Record<Variant, string> = {
-  primary: "bg-accent text-fg-on-accent hover:bg-accent-hover",
+  primary: "bg-brand-primary text-fg-on-brand hover:bg-brand-primary-hover shadow-glow-violet",
   secondary: "bg-surface-3 text-fg hover:bg-surface-3/70 border border-line-strong",
   outline: "border border-line-strong text-fg hover:bg-surface-2",
   ghost: "text-fg-secondary hover:text-fg hover:bg-surface-2",
-  danger: "border border-loss/60 text-loss hover:bg-loss/10",
+  danger: "border border-bear/60 bg-bear/10 text-bear hover:bg-bear/20",
 };
 const SIZE: Record<Size, string> = {
   sm: "h-8 px-3 text-[13px] gap-1.5",
   md: "h-10 px-4 text-sm gap-2",
   lg: "h-12 px-5 text-[15px] gap-2",
 };
-
-/** Button look for a real link (avoid wrapping <button> in <a>, which nests interactive elements). */
-export function buttonClass(variant: Variant = "secondary", size: Size = "md", className?: string): string {
-  return cn(
-    "inline-flex select-none items-center justify-center whitespace-nowrap rounded-md font-medium",
-    "transition-colors duration-fast ease-standard",
-    VARIANT[variant],
-    SIZE[size],
-    className,
-  );
-}
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;

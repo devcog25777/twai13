@@ -76,16 +76,16 @@ export function CryptoSymbol({ symbol }: { symbol: string }) {
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
           <nav aria-label="Breadcrumb" className="text-[12px] text-fg-muted">
-            <Link href="/app/markets?tab=crypto" className="hover:text-fg">Markets</Link> / Crypto
+            <Link href="/markets?tab=crypto" className="hover:text-fg">Markets</Link> / Crypto
           </nav>
           <div className="mt-1 flex flex-wrap items-center gap-3">
             <h1 className="num text-2xl font-semibold">
               {base}
               <span className="text-fg-muted">/{quote}</span>
             </h1>
-            <Badge tone="neutral">Binance spot</Badge>
+            <Badge tone="aqua">Binance spot</Badge>
             {meta ? <Badge tone="neutral">Tick {meta.tickSize}</Badge> : null}
-            <IconButton icon="star" size="sm" label={on ? "Remove from watchlist" : "Add to watchlist"} aria-pressed={on} onClick={() => toggle(symbol)} className={on ? "text-caution [&_path]:fill-current" : undefined} />
+            <IconButton icon="star" size="sm" label={on ? "Remove from watchlist" : "Add to watchlist"} aria-pressed={on} onClick={() => toggle(symbol)} className={on ? "text-brand-lime-text [&_path]:fill-current" : undefined} />
           </div>
         </div>
         <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
@@ -140,8 +140,8 @@ export function CryptoSymbol({ symbol }: { symbol: string }) {
         </Panel>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Link href={`/app/paper?symbol=${symbol}`}><Button variant="primary" icon="ticket">Paper trade {base}</Button></Link>
-        <Link href={`/app/research?symbol=${symbol}`}><Button icon="flask">Research {base}</Button></Link>
+        <Link href={`/paper?symbol=${symbol}`}><Button variant="primary" icon="ticket">Paper trade {base}</Button></Link>
+        <Link href={`/research?symbol=${symbol}`}><Button icon="flask">Research {base}</Button></Link>
       </div>
     </div>
   );
@@ -152,8 +152,8 @@ function DepthTable({ depth, decimals, qtyDecimals }: { depth: DepthSnapshot; de
   const spread = depth.asks[0] && depth.bids[0] ? depth.asks[0].price - depth.bids[0].price : null;
   const row = (side: "bid" | "ask", p: number, q: number) => (
     <tr key={`${side}${p}`} className="relative">
-      <td className={`num relative px-3 py-1 text-[12.5px] ${side === "bid" ? "text-gain" : "text-loss"}`}>
-        <span aria-hidden className={`absolute inset-y-0.5 right-0 ${side === "bid" ? "bg-gain/10" : "bg-loss/10"}`} style={{ width: `${(q / max) * 100}%` }} />
+      <td className={`num relative px-3 py-1 text-[12.5px] ${side === "bid" ? "text-bull" : "text-bear"}`}>
+        <span aria-hidden className={`absolute inset-y-0.5 right-0 ${side === "bid" ? "bg-bull/10" : "bg-bear/10"}`} style={{ width: `${(q / max) * 100}%` }} />
         <span className="relative">{formatPrice(p, decimals)}</span>
       </td>
       <td className="num px-3 py-1 text-right text-[12.5px] text-fg-secondary">{formatPrice(q, Math.min(qtyDecimals, 5))}</td>

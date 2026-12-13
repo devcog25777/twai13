@@ -70,7 +70,7 @@ export function DropdownMenu({
           }
         }}
         className={cn(
-          "inline-flex h-9 items-center gap-1.5 rounded-sm px-2 hover:bg-surface-2 text-[13px] text-fg-secondary hover:text-fg",
+          "inline-flex h-9 items-center gap-1.5 rounded-md border border-line bg-surface-2 px-2.5 text-[13px] text-fg-secondary hover:text-fg",
           triggerClassName,
         )}
       >
@@ -126,7 +126,7 @@ export function DropdownMenu({
             >
               {it.icon ? <Icon name={it.icon} size={15} /> : null}
               <span className="flex-1">{it.label}</span>
-              {it.selected ? <Icon name="check" size={14} className="text-accent-text" /> : null}
+              {it.selected ? <Icon name="check" size={14} className="text-brand-aqua-text" /> : null}
             </button>
           ))}
         </div>

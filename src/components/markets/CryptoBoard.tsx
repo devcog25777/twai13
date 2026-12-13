@@ -47,7 +47,7 @@ export function CryptoBoard({ symbols = CRYPTO_UNIVERSE as readonly string[] }: 
             label={on ? `Remove ${r.symbol} from watchlist` : `Add ${r.symbol} to watchlist`}
             aria-pressed={on}
             onClick={() => toggle(r.symbol)}
-            className={on ? "text-caution [&_path]:fill-current" : undefined}
+            className={on ? "text-brand-lime-text [&_path]:fill-current" : undefined}
           />
         );
       },
@@ -57,7 +57,7 @@ export function CryptoBoard({ symbols = CRYPTO_UNIVERSE as readonly string[] }: 
       header: "Pair",
       sortValue: (r) => r.symbol,
       cell: (r) => (
-        <Link href={`/app/markets/crypto-${r.symbol}`} className="num font-semibold text-fg hover:text-accent-text">
+        <Link href={`/markets/crypto-${r.symbol}`} className="num font-semibold text-fg hover:text-brand-aqua-text">
           {r.symbol.replace(/USDT$/, "")}
           <span className="text-fg-muted">/USDT</span>
         </Link>
