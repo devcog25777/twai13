@@ -84,7 +84,7 @@ test("live order routes fail closed until the server is set up", async ({ reques
 
 test("live page shows the owner's next step, not marketing copy", async ({ page }) => {
   await page.goto("/app/live");
-  await expect(page.getByText("Not available yet").first()).toBeVisible();
+  await expect(page.locator("main").getByText("Not available yet", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Live orders are switched off on this server.").first()).toBeVisible();
   await expect(page.getByText(/ANGEL_ENABLE_LIVE_ORDERS=true/).first()).toBeVisible();
 });
