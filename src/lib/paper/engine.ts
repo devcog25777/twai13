@@ -5,7 +5,9 @@
  *
  *  - MARKET orders fill immediately at the latest live trade price ± slippage,
  *    and are rejected when no live price is available or it is stale.
- *  - LIMIT buy fills when last price ≤ limit (at the limit price); LIMIT sell when ≥ limit.
+ *  - LIMIT orders that are marketable on arrival (buy limit ≥ last, sell limit ≤ last) fill
+ *    immediately at the market price ± slippage, never worse than the limit.
+ *  - Resting LIMIT buy fills when last price ≤ limit (at the limit price); LIMIT sell when ≥ limit.
  *  - STOP buy triggers when last ≥ stop; STOP sell when last ≤ stop; fills at last price ± slippage.
  *  - Pre-trade risk: kill switch, cash / holdings, max order notional, max position notional,
  *    max daily loss (blocks buys only; exits are always allowed).
@@ -202,6 +204,19 @@ function slipped(price: number, side: Side, bps: number): number {
   return side === "buy" ? price * (1 + s) : price * (1 - s);
 }
 
+/** A limit order is marketable when it would trade immediately against the current price. */
+export function isMarketable(o: Pick<NewOrder, "side" | "limitPrice">, price: number): boolean {
+  if (o.limitPrice === undefined) return false;
+  return o.side === "buy" ? o.limitPrice >= price : o.limitPrice <= price;
+}
+
+/** Fill price for a limit order that is marketable on arrival: market ± slippage, capped at the limit. */
+export function marketableLimitFill(o: Pick<NewOrder, "side" | "limitPrice">, price: number, slippageBps: number): number {
+  const px = slipped(price, o.side, slippageBps);
+  const limit = o.limitPrice!;
+  return o.side === "buy" ? Math.min(px, limit) : Math.max(px, limit);
+}
+
 /** Submit an order. Market orders need a fresh live price. */
 export function submitOrder(state: PaperState, o: NewOrder, live: LivePrice | null, now: number): PaperState {
   const fresh = live && now - live.ts <= STALE_PRICE_MS ? live.price : null;
@@ -212,6 +227,9 @@ export function submitOrder(state: PaperState, o: NewOrder, live: LivePrice | nu
   let next: PaperState = { ...state, orders: [order, ...state.orders] };
   if (o.type === "market") {
     next = applyFill(next, order, slipped(fresh!, o.side, state.slippageBps), now);
+  } else if (o.type === "limit" && fresh !== null && isMarketable(o, fresh)) {
+    // Marketable on arrival: it takes liquidity at the market price, never worse than its limit.
+    next = applyFill(next, order, marketableLimitFill(o, fresh, state.slippageBps), now);
   } else if (fresh !== null) {
     next = matchOnPrice(next, o.symbol, fresh, now);
   }
